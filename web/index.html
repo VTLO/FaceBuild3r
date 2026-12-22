@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Had3r — 3D head studio by VTLO</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <main id="stage">
+    <canvas id="gl" aria-label="3D head. Drag to turn, pinch or scroll to zoom."></canvas>
+    <header>
+      <h1 data-text="HAD3R_">HAD3R_</h1>
+      <small>√t|o · VTLO</small>
+    </header>
+    <div id="hud">
+      <button data-look="0" class="on">Skin</button>
+      <button data-look="1">Clay</button>
+      <button data-look="2">X-ray</button>
+      <button data-look="3">Wire</button>
+      <button id="help" aria-label="Guide">?</button>
+    </div>
+    <div id="loading"><div class="ring"></div><p>Loading the head model…</p></div>
+    <div id="toast" role="status"></div>
+  </main>
+  <aside id="panel">
+    <nav>
+      <button data-tab="identity" class="on">Identity</button>
+      <button data-tab="expression">Expression</button>
+      <button data-tab="pose">Pose</button>
+      <button data-tab="motion">Motion</button>
+      <button data-tab="export">Export</button>
+    </nav>
+
+    <section id="identity" class="on">
+      <h2>Generate a face</h2>
+      <label>Female ⟷ Male <output></output><input id="gender" type="range" min="0" max="1" step="0.05" value="0.5"></label>
+      <div class="chips" id="ethnicity"></div>
+      <label>Variety <output></output><input id="variety" type="range" min="0" max="1.5" step="0.05" value="1"></label>
+      <div class="row"><button class="big" id="roll">⟳ New head</button><button id="neutral">Template</button></div>
+      <h2>Fine shape</h2>
+      <div id="idSliders"></div>
+    </section>
+
+    <section id="expression">
+      <h2>Expressions <em>tap several to mix</em></h2>
+      <div class="chips" id="expr"></div>
+      <label>Strength <output></output><input id="strength" type="range" min="0" max="1.3" step="0.05" value="1"></label>
+      <div class="row"><button id="exprRoll">⟳ Variation</button><button id="exprClear">Clear</button></div>
+      <h2>Fine control</h2>
+      <div id="exSliders"></div>
+    </section>
+
+    <section id="pose">
+      <h2>Joints <em>degrees</em></h2>
+      <div id="poseSliders"></div>
+      <label class="check"><input type="checkbox" id="follow"> Eyes follow the pointer</label>
+      <div class="row"><button id="poseReset">Reset pose</button></div>
+    </section>
+
+    <section id="motion">
+      <h2>Animations</h2>
+      <div class="chips" id="anims">
+        <button data-anim="idle">Alive</button>
+        <button data-anim="turn">Turntable</button>
+        <button data-anim="tour">Expression tour</button>
+        <button data-anim="morph">Identity morph</button>
+        <button data-anim="nod">Yes / No</button>
+      </div>
+      <label>Speed <output></output><input id="speed" type="range" min="0.25" max="2.5" step="0.05" value="1"></label>
+      <p class="note">Alive adds blinking, breathing and small gaze moves. Animations can be combined.</p>
+    </section>
+
+    <section id="export">
+      <h2>Take it with you</h2>
+      <div class="grid">
+        <button data-save="png">Picture · PNG</button>
+        <button data-save="obj">Mesh · OBJ</button>
+        <button data-save="stl">3D print · STL</button>
+        <button data-save="json">Preset · JSON</button>
+      </div>
+      <div class="row"><button id="load">Open a preset…</button><input type="file" id="file" accept=".json,application/json" hidden></div>
+      <p class="note">Everything runs on this device. Nothing is uploaded.</p>
+      <p class="note">Head model: GNM Head v3 by Google (Apache 2.0). Had3r is an independent app by VTLO.</p>
+    </section>
+  </aside>
+</div>
+
+<dialog id="guide">
+  <div id="slides"></div>
+  <div class="dots"></div>
+  <form method="dialog"><button value="skip">Close</button><button type="button" id="next" class="big">Next →</button></form>
+</dialog>
+
+<script src="data/had3r_data.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

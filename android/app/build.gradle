@@ -1,0 +1,23 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.vtlo.had3r'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.vtlo.had3r'
+        minSdk 29
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+    }
+    // The web app is the single source: it is copied into the APK assets at build time.
+    sourceSets.main.assets.srcDirs = [layout.buildDirectory.dir('webassets').get().asFile]
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.debug } }
+    dependenciesInfo { includeInApk = false; includeInBundle = false }
+}
+
+tasks.register('copyWeb', Sync) {
+    from '../../web'
+    into layout.buildDirectory.dir('webassets/web')
+}
+preBuild.dependsOn 'copyWeb'

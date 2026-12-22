@@ -1,0 +1,12 @@
+Had3r — Copyright 2026 VTLO.
+
+This product includes model data from GNM (Generative aNthropometric Model),
+Copyright 2026 Google LLC, licensed under the Apache License, Version 2.0:
+  Code and sampler weights: https://github.com/google/GNM (commit 69a73d4)
+  GNM Head v3.0 weights:    https://huggingface.co/google/gnm-v3
+
+Changes made to that material: the weights are quantised and repacked into
+web/data/had3r_data.js, the cornea triangles are omitted, vertex colours are
+added, and the evaluation and sampler code is re-implemented in JavaScript.
+
+Had3r is an independent project. It is not affiliated with or endorsed by Google.

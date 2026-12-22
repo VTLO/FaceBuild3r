@@ -1,0 +1,32 @@
+// Screenshots and demo frames, driven by the app itself. usage: node tools/shoot.mjs OUTDIR
+import { chromium } from 'playwright';
+import { mkdirSync } from 'node:fs';
+import path from 'node:path';
+const out = process.argv[2]; mkdirSync(out, { recursive: true });
+const url = 'file://' + path.resolve('web/index.html') + '?film=1';
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files'] });
+const errors = [];
+const open = async (w, h) => {
+  const p = await browser.newPage({ viewport: { width: w, height: h } });
+  p.on('pageerror', e => errors.push(e.message)); p.on('console', m => m.type() === 'error' && errors.push(m.text()));
+  await p.goto(url); await p.waitForSelector('#loading', { state: 'hidden', timeout: 90000 });
+  return p;
+};
+let p = await open(1280, 720);
+await p.screenshot({ path: `${out}/guide.png` });
+await p.click('#guide form button[value=skip]');
+await p.evaluate(() => had3r.step(0));
+await p.screenshot({ path: `${out}/template.png` });
+await p.evaluate(() => { had3r.roll(4242); had3r.cam.yaw = 0.45; had3r.step(0); });
+await p.screenshot({ path: `${out}/identity.png` });
+await p.click('nav button[data-tab=expression]');
+await p.evaluate(() => { had3r.state.expr = [5]; had3r.syncExpr(); had3r.applyExpression(); had3r.cam.yaw = -0.3; had3r.step(0); });
+await p.screenshot({ path: `${out}/expression.png` });
+await p.click('[data-look="2"]'); await p.evaluate(() => had3r.step(0));
+await p.screenshot({ path: `${out}/xray.png` });
+p = await open(412, 860);
+await p.click('#guide form button[value=skip]');
+await p.evaluate(() => { had3r.roll(99); had3r.step(0); });
+await p.screenshot({ path: `${out}/mobile.png` });
+console.log(errors.length ? 'ERRORS: ' + errors.join(' | ') : 'no page errors');
+await browser.close();

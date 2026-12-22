@@ -1,9 +1,9 @@
-# Had3r — user guide
+# H3ad3r — user guide
 
 ## Install
-**Android (10 or newer):** download [`Had3r-android.apk`](../downloads/Had3r-android.apk), open it and allow installs from this source if Android asks. The app requests no permissions.
+**Android (10 or newer):** download [`H3ad3r-android.apk`](../downloads/H3ad3r-android.apk), open it and allow installs from this source if Android asks. The app requests no permissions.
 
-**Web (Windows, Linux, macOS):** download [`Had3r-web.zip`](../downloads/Had3r-web.zip), unzip it and open `index.html` in a recent Chrome, Edge or Firefox. No server and no internet needed.
+**Web (Windows, Linux, macOS):** download [`H3ad3r-web.zip`](../downloads/H3ad3r-web.zip), unzip it and open `index.html` in a recent Chrome, Edge or Firefox. No server and no internet needed.
 
 ## The screen
 The head is in the middle (top on a phone) with its five tabs beside it (below on a phone). `?` reopens the built-in guide.
@@ -34,4 +34,4 @@ Neck, head and eye angles in degrees. **Eyes follow the pointer** makes the gaze
 | STL | Binary, millimetres, Z up. The mesh has eyes, teeth and tongue as separate parts and an open neck: repair it in your slicer before printing |
 | JSON | Preset to reopen with **Open a preset…** |
 
-On Android the files go to `Downloads/Had3r`.
+On Android the files go to `Downloads/H3ad3r`.

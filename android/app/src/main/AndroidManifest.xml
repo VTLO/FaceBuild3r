@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- No permissions: Had3r works fully offline. -->
-    <application android:label="Had3r" android:icon="@mipmap/ic_launcher" android:allowBackup="false"
-        android:theme="@style/Had3r">
+    <!-- No permissions: H3ad3r works fully offline. -->
+    <application android:label="H3ad3r" android:icon="@mipmap/ic_launcher" android:allowBackup="false"
+        android:theme="@style/H3ad3r">
         <activity android:name=".MainActivity" android:exported="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
             <intent-filter>

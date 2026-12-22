@@ -1,4 +1,4 @@
-package com.vtlo.had3r;
+package com.vtlo.h3ad3r;
 
 import android.app.Activity;
 import android.content.ContentValues;
@@ -52,7 +52,7 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-        web.addJavascriptInterface(new Saver(), "Had3rAndroid");
+        web.addJavascriptInterface(new Saver(), "H3ad3rAndroid");
 
         // Android 15 draws edge to edge, so keep the page clear of the system bars.
         FrameLayout root = new FrameLayout(this);
@@ -83,7 +83,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() { super.onResume(); web.onResume(); }
 
-    /** Writes an export to Downloads/Had3r. */
+    /** Writes an export to Downloads/H3ad3r. */
     private class Saver {
         @JavascriptInterface
         public String save(String name, String mime, String base64) {
@@ -91,12 +91,12 @@ public class MainActivity extends Activity {
                 ContentValues v = new ContentValues();
                 v.put(MediaStore.MediaColumns.DISPLAY_NAME, name.replaceAll("[^A-Za-z0-9._-]", "_"));
                 v.put(MediaStore.MediaColumns.MIME_TYPE, mime.isEmpty() ? "application/octet-stream" : mime);
-                v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Had3r");
+                v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/H3ad3r");
                 Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
                 try (OutputStream out = getContentResolver().openOutputStream(uri)) {
                     out.write(Base64.decode(base64, Base64.DEFAULT));
                 }
-                return "Saved to Downloads/Had3r";
+                return "Saved to Downloads/H3ad3r";
             } catch (Exception e) {
                 return "Could not save the file";
             }

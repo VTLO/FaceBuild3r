@@ -19,15 +19,15 @@ for y in range(0, H, 40):
 frames = []
 for i in range(N):
     im = background.copy()
-    for k, (x, size) in enumerate([(525, 360), (775, 420), (1030, 330)]):
+    for k, (x, size) in enumerate([(525, 360), (775, 420), (990, 320)]):
         head = Image.open(f'{work}/banner/{k}_{i:03d}.png').convert('RGBA')
         head = head.resize((size, round(size * head.height / head.width)), Image.LANCZOS)
         im.paste(head, (x, H - head.height + 20), head)
     d = ImageDraw.Draw(im)
     glitch = 6 if i in (30, 31, 33) else 2
-    d.text((44 - glitch, 96), 'HAD3R_', font=big, fill=CYAN)
-    d.text((44 + glitch, 96), 'HAD3R_', font=big, fill=PINK)
-    d.text((44, 96), 'HAD3R_', font=big, fill=INK)
+    d.text((44 - glitch, 96), 'H3AD3R_', font=big, fill=CYAN)
+    d.text((44 + glitch, 96), 'H3AD3R_', font=big, fill=PINK)
+    d.text((44, 96), 'H3AD3R_', font=big, fill=INK)
     d.text((48, 226), '3D head studio · offline', font=mid, fill=INK)
     d.text((48, 262), 'ANDROID APK  +  WEB APP', font=mid, fill=CYAN)
     d.text((48, 332), '√t|o  by VTLO', font=small, fill=PINK)

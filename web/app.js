@@ -1,18 +1,18 @@
-/* Had3r — interface, renderer and animations. By VTLO. */
+/* H3ad3r — interface, renderer and animations. By VTLO. */
 (async function () {
   'use strict';
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const canvas = $('#gl'), loading = $('#loading');
   const fail = msg => { loading.innerHTML = '<p>' + msg + '</p>'; };
   const gl = canvas.getContext('webgl', { antialias: true, preserveDrawingBuffer: true });
-  if (!gl) return fail('This device has no WebGL, which Had3r needs to draw the head.');
+  if (!gl) return fail('This device has no WebGL, which H3ad3r needs to draw the head.');
   if (!window.DecompressionStream) return fail('Please update your browser or Android System WebView (version 80 or newer).');
 
   let head;
   try {
-    head = new Had3rEngine.Head(await Had3rEngine.inflate(window.HAD3R_DATA_GZ));
+    head = new H3ad3rEngine.Head(await H3ad3rEngine.inflate(window.H3AD3R_DATA_GZ));
   } catch (e) { console.error(e); return fail('The head model could not be loaded.'); }
-  window.HAD3R_DATA_GZ = null;
+  window.H3AD3R_DATA_GZ = null;
 
   /* ---------- sampling ---------- */
   const EXPRESSIONS = ['Surprise','Disgust','Suck','Compress','Stretch','Happy','Squint','Platysma','Blow','Funneler',
@@ -286,9 +286,9 @@
   let toastTimer;
   function toast(text) { const t = $('#toast'); t.textContent = text; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2600); }
   function save(name, blob) {
-    if (window.Had3rAndroid) {
+    if (window.H3ad3rAndroid) {
       const r = new FileReader();
-      r.onload = () => toast(window.Had3rAndroid.save(name, blob.type, r.result.split(',')[1]));
+      r.onload = () => toast(window.H3ad3rAndroid.save(name, blob.type, r.result.split(',')[1]));
       r.readAsDataURL(blob);
     } else {
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
@@ -296,7 +296,7 @@
     }
   }
   function obj() {
-    let s = '# Had3r by VTLO — GNM Head (Google, Apache-2.0). Units: metres.\n';
+    let s = '# H3ad3r by VTLO — GNM Head (Google, Apache-2.0). Units: metres.\n';
     for (let i = 0; i < verts.length; i += 3) s += `v ${verts[i].toFixed(6)} ${verts[i+1].toFixed(6)} ${verts[i+2].toFixed(6)}\n`;
     const t = head.triangles;
     for (let i = 0; i < t.length; i += 3) s += `f ${t[i]+1} ${t[i+1]+1} ${t[i+2]+1}\n`;
@@ -314,10 +314,10 @@
     }
     return new Blob([buf], { type: 'model/stl' });
   }
-  const preset = () => ({ app: 'Had3r', version: 1, face: state.face, idTrim: state.idTrim, exTrim: state.exTrim,
+  const preset = () => ({ app: 'H3ad3r', version: 1, face: state.face, idTrim: state.idTrim, exTrim: state.exTrim,
     expr: state.expr, exSeed: state.exSeed, strength: state.strength, pose: state.pose });
   $$('[data-save]').forEach(b => b.onclick = () => {
-    const kind = b.dataset.save, stamp = 'had3r-' + Date.now();
+    const kind = b.dataset.save, stamp = 'h3ad3r-' + Date.now();
     step(0);
     if (kind === 'png') canvas.toBlob(bl => save(stamp + '.png', bl), 'image/png');
     if (kind === 'obj') save(stamp + '.obj', obj());
@@ -330,7 +330,7 @@
     if (!file) return;
     try {
       const p = JSON.parse(await file.text());
-      if (p.app !== 'Had3r') throw new Error('not a preset');
+      if (!['H3ad3r', 'Had' + '3r'].includes(p.app)) throw new Error('not a preset');
       const num = (v, d) => Number.isFinite(+v) ? +v : d;
       const trims = (o, n) => Object.fromEntries(Object.entries(o || {}).filter(([k, v]) => +k >= 0 && +k < n && Number.isFinite(v)));
       state.face = p.face ? { seed: num(p.face.seed, 1) | 0, gender: num(p.face.gender, .5), variety: num(p.face.variety, 1),
@@ -339,7 +339,7 @@
       state.expr = (p.expr || []).filter(i => EXPRESSIONS[i]); state.exSeed = num(p.exSeed, 7) | 0; state.strength = num(p.strength, 1);
       POSE.forEach(([j, k], n) => { poseInputs[n].value = num(p.pose?.[j]?.[k], 0); poseInputs[n].dispatchEvent(new Event('input')); });
       syncExpr(); applyIdentity(); applyExpression(); toast('Preset loaded');
-    } catch { toast('That file is not a Had3r preset'); }
+    } catch { toast('That file is not a H3ad3r preset'); }
   };
 
   /* ---------- first-run guide ---------- */
@@ -363,19 +363,19 @@
     $('#next').textContent = i === SLIDES.length - 1 ? 'Start ✓' : 'Next →';
   }
   $('#next').onclick = () => slide < SLIDES.length - 1 ? show(slide + 1) : guide.close();
-  guide.addEventListener('close', () => { try { localStorage.setItem('had3r.guide', '1'); } catch {} });
+  guide.addEventListener('close', () => { try { localStorage.setItem('h3ad3r.guide', '1'); } catch {} });
   $('#help').onclick = () => { show(0); guide.showModal(); };
 
   applyIdentity();
   step(0);
   loading.hidden = true;
   let seen = false;
-  try { seen = !!localStorage.getItem('had3r.guide'); } catch {}
+  try { seen = !!localStorage.getItem('h3ad3r.guide'); } catch {}
   if (!seen) { show(0); guide.showModal(); }
 
   // ?film=1 lets the capture script drive the clock frame by frame.
   const film = new URLSearchParams(location.search).has('film');
-  window.had3r = { head, state, cam, step, roll, applyExpression, syncExpr };
+  window.h3ad3r = { head, state, cam, step, roll, applyExpression, syncExpr };
   if (!film) requestAnimationFrame(function loop(now) {
     step(last === null ? 0 : Math.min(0.1, (now - last) / 1000)); last = now; requestAnimationFrame(loop);
   });

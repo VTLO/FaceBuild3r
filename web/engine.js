@@ -1,4 +1,4 @@
-/* H3ad3r engine: GNM Head v3 evaluation in plain JavaScript (no dependencies).
+/* FaceBuild3r engine: GNM Head v3 evaluation in plain JavaScript (no dependencies).
    Same formula as Google's gnm_numpy: bases -> pose correctives -> linear blend skinning. */
 (function (g) {
   'use strict';
@@ -117,6 +117,8 @@
         shift.push([pos[0] - d[0], pos[1] - d[1], pos[2] - d[2]]);
       }
 
+      this.headRot = world[1].rot;            // row-major; hair turns with the skull
+
       const W = this.a.weights;
       for (let v = 0; v < V; v++) {
         const x = work[3*v], y = work[3*v+1], z = work[3*v+2];
@@ -178,6 +180,6 @@
   const mul = (a, b) => [0,1,2,3,4,5,6,7,8].map(i => { const r = (i/3)|0, c = i%3; return a[3*r]*b[c] + a[3*r+1]*b[3+c] + a[3*r+2]*b[6+c]; });
   const apply = (m, v) => [m[0]*v[0]+m[1]*v[1]+m[2]*v[2], m[3]*v[0]+m[4]*v[1]+m[5]*v[2], m[6]*v[0]+m[7]*v[1]+m[8]*v[2]];
 
-  g.H3ad3rEngine = { Head, inflate };
-  if (typeof module !== 'undefined') module.exports = g.H3ad3rEngine;
+  g.FaceBuild3rEngine = { Head, inflate };
+  if (typeof module !== 'undefined') module.exports = g.FaceBuild3rEngine;
 })(typeof window !== 'undefined' ? window : globalThis);

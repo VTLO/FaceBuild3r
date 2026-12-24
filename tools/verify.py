@@ -34,7 +34,7 @@ ref = sum(d['skinning_weights'][j][:, None] * (verts @ world_r[j].T + world_t[j]
 
 js = """
 const fs=require('fs'),zlib=require('zlib'),E=require(process.cwd()+'/web/engine.js');
-const src=fs.readFileSync('web/data/h3ad3r_data.js','utf8');
+const src=fs.readFileSync('web/data/head_data.js','utf8');
 const b=zlib.gunzipSync(Buffer.from(src.slice(src.indexOf('"')+1,src.lastIndexOf('"')),'base64'));
 const h=new E.Head(b.buffer.slice(b.byteOffset,b.byteOffset+b.length));
 const p=JSON.parse(fs.readFileSync(process.argv[1]));

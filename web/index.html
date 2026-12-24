@@ -2,8 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- Offline by construction: nothing may be fetched from, or sent to, the network. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file: blob: data:; script-src 'self' file: blob: 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; style-src 'self' file: 'unsafe-inline'; connect-src 'self' blob: data:">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>H3ad3r — 3D head studio by VTLO</title>
+<title>FaceBuild3r — 3D head studio by VTLO</title>
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -12,7 +14,7 @@
   <main id="stage">
     <canvas id="gl" aria-label="3D head. Drag to turn, pinch or scroll to zoom."></canvas>
     <header>
-      <h1 data-text="H3AD3R_">H3AD3R_</h1>
+      <h1 data-text="FACEBUILD3R_">FACEBUILD3R_</h1>
       <small>√t|o · VTLO</small>
     </header>
     <div id="hud">
@@ -28,6 +30,7 @@
   <aside id="panel">
     <nav>
       <button data-tab="identity" class="on">Identity</button>
+      <button data-tab="hair">Hair</button>
       <button data-tab="expression">Expression</button>
       <button data-tab="pose">Pose</button>
       <button data-tab="motion">Motion</button>
@@ -35,6 +38,12 @@
     </nav>
 
     <section id="identity" class="on">
+      <h2>Your face</h2>
+      <div class="row"><button class="big" id="scanStart">◉ Scan my face</button><button id="photoStart">Import photos</button></div>
+      <input type="file" id="photos" accept="image/*" multiple hidden>
+      <div id="myFaces" class="chips"></div>
+      <div class="row"><button id="rename">Rename selected</button></div>
+      <p class="note">Processed and stored only on this device. Use your own photos, or someone's with their permission.</p>
       <h2>Generate a face</h2>
       <label>Female ⟷ Male <output></output><input id="gender" type="range" min="0" max="1" step="0.05" value="0.5"></label>
       <div class="chips" id="ethnicity"></div>
@@ -42,6 +51,25 @@
       <div class="row"><button class="big" id="roll">⟳ New head</button><button id="neutral">Template</button></div>
       <h2>Fine shape</h2>
       <div id="idSliders"></div>
+    </section>
+
+    <section id="hair">
+      <h2>Hair styles <em>tap again to remove</em></h2>
+      <div class="chips" id="hairStyles"></div>
+      <label>Amount <output></output><input id="hairAmount" type="range" min="0.3" max="1.5" step="0.05" value="1"></label>
+      <label>Variety <output></output><input id="hairVariety" type="range" min="0" max="1.5" step="0.05" value="0.5"></label>
+      <div class="row"><button class="big" id="hairRoll">⟳ New hair</button><button id="hairNone">Bald</button></div>
+      <h2>Colour</h2>
+      <div class="chips" id="hairColors"></div>
+      <label class="check">Custom colour <input type="color" id="hairColor" value="#2e1d12"></label>
+      <h2>Eyebrows</h2>
+      <div class="chips" id="browStyles"></div>
+      <h2>Beard</h2>
+      <div class="chips" id="beardStyles"></div>
+      <h2>Moustache</h2>
+      <div class="chips" id="stacheStyles"></div>
+      <h2>Fine control</h2>
+      <div id="hairSliders"></div>
     </section>
 
     <section id="expression">
@@ -82,11 +110,26 @@
         <button data-save="json">Preset · JSON</button>
       </div>
       <div class="row"><button id="load">Open a preset…</button><input type="file" id="file" accept=".json,application/json" hidden></div>
+      <p class="note">OBJ includes hair as flat strands. STL holds the head only: strands are too thin to print.</p>
       <p class="note">Everything runs on this device. Nothing is uploaded.</p>
-      <p class="note">Head model: GNM Head v3 by Google (Apache 2.0). H3ad3r is an independent app by VTLO.</p>
+      <p class="note">Head model: GNM Head v3 by Google (Apache 2.0). FaceBuild3r is an independent app by VTLO.</p>
     </section>
   </aside>
 </div>
+
+<dialog id="scan">
+  <h3 id="scanTitle"></h3>
+  <div class="cam">
+    <video playsinline muted></video>
+    <svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <ellipse cx="150" cy="200" rx="105" ry="140" class="guide"/>
+      <ellipse id="scanRing" cx="150" cy="200" rx="105" ry="140" class="ring2" pathLength="100"/>
+    </svg>
+  </div>
+  <p id="scanHint" role="status"></p>
+  <ul id="scanChecks"></ul>
+  <div class="row"><button id="scanCancel">Cancel</button><button id="shutter" class="big">Take now</button></div>
+</dialog>
 
 <dialog id="guide">
   <div id="slides"></div>
@@ -94,8 +137,13 @@
   <form method="dialog"><button value="skip">Close</button><button type="button" id="next" class="big">Next →</button></form>
 </dialog>
 
-<script src="data/h3ad3r_data.js"></script>
+<script src="data/head_data.js"></script>
 <script src="engine.js"></script>
+<script src="vision.js"></script>
+<script src="face_map.js"></script>
+<script src="fit.js"></script>
+<script src="scan.js"></script>
+<script src="hair.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

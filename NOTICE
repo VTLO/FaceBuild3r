@@ -1,4 +1,4 @@
-H3ad3r — Copyright 2026 VTLO.
+FaceBuild3r — Copyright 2026 VTLO.
 
 This product includes model data from GNM (Generative aNthropometric Model),
 Copyright 2026 Google LLC, licensed under the Apache License, Version 2.0:
@@ -6,7 +6,13 @@ Copyright 2026 Google LLC, licensed under the Apache License, Version 2.0:
   GNM Head v3.0 weights:    https://huggingface.co/google/gnm-v3
 
 Changes made to that material: the weights are quantised and repacked into
-web/data/h3ad3r_data.js, the cornea triangles are omitted, vertex colours are
+web/data/head_data.js, the cornea triangles are omitted, vertex colours are
 added, and the evaluation and sampler code is re-implemented in JavaScript.
 
-H3ad3r is an independent project. It is not affiliated with or endorsed by Google.
+This product includes MediaPipe Tasks Vision 1.5.0 and the MediaPipe Face Landmarker model,
+Copyright Google LLC, licensed under the Apache License, Version 2.0:
+  https://github.com/google-ai-edge/mediapipe
+Changes made to that material: repacked into web/vision/ to load from a local page, and the
+usage-logging address is removed so that no data is sent.
+
+FaceBuild3r is an independent project. It is not affiliated with or endorsed by Google.

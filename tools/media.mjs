@@ -2,36 +2,60 @@
 // usage: node tools/media.mjs WORKDIR   then: python3 tools/compose.py WORKDIR
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync, copyFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 const out = process.argv[2];
-for (const d of ['banner', 'guide']) mkdirSync(`${out}/${d}`, { recursive: true });
+for (const d of ['banner', 'guide', 'cam']) mkdirSync(`${out}/${d}`, { recursive: true });
+mkdirSync('assets/screens', { recursive: true });
 const url = 'file://' + path.resolve('web/index.html') + '?film=1';
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files'] });
 const open = async (w, h) => {
   const p = await browser.newPage({ viewport: { width: w, height: h } });
-  await p.addInitScript(() => localStorage.setItem('h3ad3r.guide', '1'));
+  await p.addInitScript(() => localStorage.setItem('facebuild3r.guide', '1'));
   await p.goto(url); await p.waitForSelector('#loading', { state: 'hidden', timeout: 90000 });
   return p;
 };
 const png = (file, data) => writeFileSync(file, Buffer.from(data.split(',')[1], 'base64'));
 
-// Banner: three bare heads, one seamless 4 s loop at 12 fps.
+// A synthetic "person" to scan: renders of a generated head, fed to the app as photos and as a webcam.
+{
+  const q = await open(1100, 800);
+  for (const [name, yaw] of [['front', 0], ['left', 0.42], ['right', -0.42]]) {
+    png(`${out}/cam/${name}.png`, await q.evaluate(yaw => {
+      const h = window.facebuild3r, gl = document.querySelector('#gl');
+      h.roll(31337); h.cam.yaw = yaw; h.cam.dist = 0.74; h.step(0);
+      const c = document.createElement('canvas'); c.width = 640; c.height = 480;
+      const x = c.getContext('2d'), k = 560 / gl.height;
+      x.fillStyle = '#8d93a8'; x.fillRect(0, 0, 640, 480);
+      x.drawImage(gl, 320 - gl.width * k / 2, -40, gl.width * k, gl.height * k);
+      return c.toDataURL('image/png');
+    }, yaw));
+  }
+  await q.close();
+  const c = n => `${out}/cam/${n}.png`;
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-loop', '1', '-t', '12', '-i', c('front'), '-loop', '1', '-t', '12', '-i', c('left'),
+    '-loop', '1', '-t', '12', '-i', c('right'), '-filter_complex', 'concat=n=3,fps=10,format=yuv420p', `${out}/cam/feed.y4m`]);
+}
+const photos = ['front', 'left', 'right'].map(n => `${out}/cam/${n}.png`);
+
+// Banner: three heads, one seamless 4 s loop at 12 fps.
 let p = await open(1000, 600);
 await p.addStyleTag({ content: '#app{display:block}#panel,header,#hud,#stage::after{display:none}#stage{width:440px;height:480px}' });
 const N = 48;
 for (let i = 0; i < N; i++) {
   const shots = await p.evaluate(([i, N]) => {
-    const a = i / N * Math.PI * 2, h = window.h3ad3r, c = document.querySelector('#gl');
-    const shot = (look, yaw, seed, expr, strength) => {
+    const a = i / N * Math.PI * 2, h = window.facebuild3r, c = document.querySelector('#gl');
+    const shot = (look, yaw, seed, expr, strength, hair) => {
+      h.setHair(hair);
       h.state.look = look; h.cam.yaw = yaw; h.cam.dist = 0.92;
       if (seed) h.roll(seed);
       h.state.expr = expr; h.state.strength = strength; h.applyExpression(); h.step(0);
       return c.toDataURL('image/png');
     };
     return [
-      shot(0, 0.45 + 0.25 * Math.sin(a), 4242, [5], 0.5 - 0.5 * Math.cos(a)),
-      shot(0, 0.18 * Math.sin(a), 1717, [i < N / 2 ? 0 : 13], Math.sin((i % (N / 2)) / (N / 2) * Math.PI)),
-      shot(2, -0.5 + a, 4242, [], 0)];
+      shot(0, 0.45 + 0.25 * Math.sin(a), 4242, [5], 0.5 - 0.5 * Math.cos(a), { style: 17, brow: 0, color: '#6b2a17' }),
+      shot(0, 0.18 * Math.sin(a), 1717, [i < N / 2 ? 0 : 13], Math.sin((i % (N / 2)) / (N / 2) * Math.PI), { style: 5, brow: 2, beard: 2, stache: 0, color: '#2e1d12' }),
+      shot(2, -0.5 + a, 4242, [], 0, {})];
   }, [i, N]);
   shots.forEach((s, k) => png(`${out}/banner/${k}_${String(i).padStart(3, '0')}.png`, s));
 }
@@ -40,16 +64,31 @@ await p.close();
 // Screenshots.
 p = await open(1280, 720);
 const shot = async (name, tab, fn) => {
-  await p.click(`nav button[data-tab=${tab}]`); await p.evaluate(fn); await p.evaluate(() => h3ad3r.step(0));
+  await p.click(`nav button[data-tab=${tab}]`); await p.evaluate(fn); await p.evaluate(() => facebuild3r.step(0));
   await p.screenshot({ path: `assets/screens/${name}.png` });
 };
-await shot('identity', 'identity', () => { h3ad3r.roll(4242); h3ad3r.cam.yaw = 0.4; });
-await shot('expression', 'expression', () => { h3ad3r.state.expr = [5]; h3ad3r.syncExpr(); h3ad3r.applyExpression(); h3ad3r.cam.yaw = -0.3; });
+await shot('hair', 'hair', () => { facebuild3r.roll(4242); facebuild3r.setHair({ style: 17, brow: 0, color: '#6b2a17' }); facebuild3r.cam.yaw = 0.4; });
+await p.evaluate(() => facebuild3r.setHair({}));
+await shot('identity', 'identity', () => { facebuild3r.roll(4242); facebuild3r.cam.yaw = 0.4; });
+await shot('expression', 'expression', () => { facebuild3r.state.expr = [5]; facebuild3r.syncExpr(); facebuild3r.applyExpression(); facebuild3r.cam.yaw = -0.3; });
 await p.click('[data-look="3"]');
-await shot('wire', 'pose', () => { h3ad3r.cam.yaw = 0.7; });
+await shot('wire', 'pose', () => { facebuild3r.cam.yaw = 0.7; });
 await p.click('[data-look="2"]');
-await shot('xray', 'export', () => { h3ad3r.cam.yaw = 0.35; });
+await shot('xray', 'export', () => { facebuild3r.cam.yaw = 0.35; });
 await p.close();
+
+// The guided scan, with the synthetic person in front of the "camera".
+{
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files',
+    '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${path.resolve(out, 'cam/feed.y4m')}`] });
+  const q = await b.newPage({ viewport: { width: 1280, height: 720 } });
+  await q.addInitScript(() => localStorage.setItem('facebuild3r.guide', '1'));
+  await q.goto(url); await q.waitForSelector('#loading', { state: 'hidden', timeout: 90000 });
+  await q.click('#scanStart');
+  await q.waitForFunction(() => /1\/3/.test(document.querySelector('#scanTitle').textContent) && document.querySelectorAll('#scanChecks li.ok').length >= 5, null, { timeout: 60000 });
+  await q.screenshot({ path: 'assets/screens/scan.png' });
+  await b.close();
+}
 
 // Guide video: a captioned walkthrough, 12 fps.
 p = await open(1280, 720);
@@ -62,28 +101,40 @@ const scene = async (n, title, text, seconds, setup, each) => {
   const total = Math.round(seconds * 12);
   for (let i = 0; i < total; i++) {
     if (each) await each(i / total, i);
-    await p.evaluate(() => h3ad3r.step(1 / 12));
+    await p.evaluate(() => facebuild3r.step(1 / 12));
     await p.screenshot({ path: `${out}/guide/${String(frame++).padStart(4, '0')}.jpg`, quality: 90 });
   }
 };
 const tab = t => p.click(`nav button[data-tab=${t}]`);
-await scene('01', 'Turn', 'Drag to orbit the head, pinch or scroll to zoom.', 3, null,
-  f => p.evaluate(f => { h3ad3r.cam.yaw = 0.8 * Math.sin(f * Math.PI * 2); }, f));
-await scene('02', 'Make someone', 'Identity → “New head” generates a new face.', 4.5, () => tab('identity'),
-  async (f, i) => { if (i % 13 === 0) await p.evaluate(s => h3ad3r.roll(s), 500 + i); });
-await scene('03', 'Mood', 'Expression → tap one or several, then set the strength.', 5, () => tab('expression'),
+await scene('01', 'Yourself', 'Scan your face or import photos. Here: a synthetic test person.', 4, async () => {
+    await p.setInputFiles('#photos', photos);
+    await p.waitForFunction(() => facebuild3r.mine.size > 0 && document.querySelector('#loading').hidden, null, { timeout: 90000 });
+  }, f => p.evaluate(f => { facebuild3r.cam.yaw = 0.5 * Math.sin(f * Math.PI * 2); }, f));
+await scene('02', 'Hair', 'Styles, eyebrows, beards, moustaches and colours.', 6, () => tab('hair'),
   async (f, i) => {
-    if (i % 20 === 0) await p.evaluate(e => { h3ad3r.state.expr = [e]; h3ad3r.syncExpr(); }, [5, 0, 18][i / 20]);
-    await p.evaluate(s => { h3ad3r.state.strength = s; h3ad3r.applyExpression(); }, Math.min(1, (i % 20) / 9));
+    if (i % 12 === 0) await p.evaluate(k => facebuild3r.setHair([
+      { style: 2, brow: 0 }, { style: 9, brow: 2, beard: 1 }, { style: 17, brow: 3, color: '#b8935a' },
+      { style: 7, brow: 0, beard: 4, stache: 2, color: '#c11d9c' }, { style: 10, brow: 0, beard: 2 }, { style: 4, brow: 0, stache: 1, color: '#8c8a86' }][k]), i / 12);
+    await p.evaluate(y => { facebuild3r.cam.yaw = y; }, 0.5 * Math.sin(f * Math.PI * 2));
   });
-await scene('04', 'Pose', 'Turn the neck, the head and the eyes.', 3.5,
+await p.evaluate(() => facebuild3r.setHair({ style: 3, brow: 0 }));
+await scene('03', 'Turn', 'Drag to orbit the head, pinch or scroll to zoom.', 3, null,
+  f => p.evaluate(f => { facebuild3r.cam.yaw = 0.8 * Math.sin(f * Math.PI * 2); }, f));
+await scene('04', 'Make someone', 'Identity → “New head” generates a new face.', 4.5, () => tab('identity'),
+  async (f, i) => { if (i % 13 === 0) await p.evaluate(s => facebuild3r.roll(s), 500 + i); });
+await scene('05', 'Mood', 'Expression → tap one or several, then set the strength.', 5, () => tab('expression'),
+  async (f, i) => {
+    if (i % 20 === 0) await p.evaluate(e => { facebuild3r.state.expr = [e]; facebuild3r.syncExpr(); }, [5, 0, 18][i / 20]);
+    await p.evaluate(s => { facebuild3r.state.strength = s; facebuild3r.applyExpression(); }, Math.min(1, (i % 20) / 9));
+  });
+await scene('06', 'Pose', 'Turn the neck, the head and the eyes.', 3.5,
   async () => { await p.click('#exprClear'); await tab('pose'); },
-  f => p.evaluate(f => { h3ad3r.state.pose.head[1] = 30 * Math.sin(f * Math.PI * 2); h3ad3r.state.pose.eyes[1] = -25 * Math.sin(f * Math.PI * 4); h3ad3r.head.identity.set(h3ad3r.head.identity); h3ad3r.applyExpression(); }, f));
-await scene('05', 'Animate', 'Motion → Alive, Turntable, Expression tour, Identity morph, Yes / No.', 6,
+  f => p.evaluate(f => { facebuild3r.state.pose.head[1] = 30 * Math.sin(f * Math.PI * 2); facebuild3r.state.pose.eyes[1] = -25 * Math.sin(f * Math.PI * 4); facebuild3r.head.identity.set(facebuild3r.head.identity); facebuild3r.applyExpression(); }, f));
+await scene('07', 'Animate', 'Motion → Alive, Turntable, Expression tour, Identity morph, Yes / No.', 6,
   async () => { await tab('motion'); await p.click('[data-anim=idle]'); await p.click('[data-anim=tour]'); });
-await scene('06', 'Looks', 'Skin, Clay, X-ray and Wire.', 4, null,
+await scene('08', 'Looks', 'Skin, Clay, X-ray and Wire.', 4, null,
   async (f, i) => { if (i % 12 === 0) await p.click(`[data-look="${(i / 12 + 1) % 4}"]`); });
-await scene('07', 'Export', 'PNG, OBJ, STL for 3D printing, or a preset. Everything stays on your device.', 3.5, () => tab('export'));
-copyFileSync(`${out}/guide/0060.jpg`, `${out}/poster.jpg`);
+await scene('09', 'Export', 'PNG, OBJ, STL for 3D printing, or a preset. Everything stays on your device.', 3.5, () => tab('export'));
+copyFileSync(`${out}/guide/0090.jpg`, `${out}/poster.jpg`);
 console.log('guide frames', frame);
 await browser.close();

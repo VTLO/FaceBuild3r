@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pack the GNM Head v3 weights and samplers into web/data/h3ad3r_data.js.
+"""Pack the GNM Head v3 weights and samplers into web/data/head_data.js.
 
 usage: build_data.py GNM_HEAD_NPZ GNM_REPO_DIR OUT_JS
 """
@@ -53,6 +53,8 @@ for n, rgb in [('upper_lip', (170, 92, 94)), ('lower_lip', (176, 96, 96)), ('mou
                ('scleras', (228, 226, 222)), ('irises', (70, 112, 128)), ('pupils', (10, 10, 12))]:
     colors[group(n)] = rgb
 add('colors', colors)
+# Where hair may grow.
+add('skin', (group('skin_exterior') & ~group('ears')).astype(np.uint8))
 
 samplers = {}
 for kind in ('identity', 'expression'):
@@ -68,5 +70,5 @@ header = json.dumps({'blocks': blocks, 'samplers': samplers,
 header += b' ' * ((-len(header)) % 4)
 payload = struct.pack('<I', len(header)) + header + b''.join(chunks)
 packed = gzip.compress(payload, 9, mtime=0)
-out.write_text('window.H3AD3R_DATA_GZ="' + base64.b64encode(packed).decode() + '";\n')
+out.write_text('window.HEAD_DATA_GZ="' + base64.b64encode(packed).decode() + '";\n')
 print(f'raw {len(payload)/1e6:.1f} MB, gzip {len(packed)/1e6:.1f} MB, js {out.stat().st_size/1e6:.1f} MB')

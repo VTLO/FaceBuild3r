@@ -53,7 +53,7 @@
     expr: [], exSeed: 7, strength: 1,
     pose: { neck: [0,0,0], head: [0,0,0], eyes: [0,0] },
     hair: FaceHair.defaults(),
-    anims: new Set(), speed: 1, look: 0
+    anims: new Set(), speed: 1, look: 0, hour: 10.5, sunMoves: false
   };
   let faceVec = new Float32Array(head.I), dirty = true;
 
@@ -62,6 +62,8 @@
     const f = state.face;
     if (f && f.mine) {
       if (mine.has(f.mine)) faceVec.set(mine.get(f.mine).identity);
+    } else if (f && f.muse) {
+      faceVec.set(window.MUSE_IDENTITY);
     } else if (f) {
       const eth = f.eth.length ? f.eth : [(rng(f.seed ^ 0x5f3759df)() * 4) | 0];
       const cond = [1 - f.gender, f.gender, ...ETHNICITIES.map((_, k) => eth.includes(k) ? 1 / eth.length : 0)];
@@ -115,15 +117,15 @@
   const eth = new Set();
   ETHNICITIES.forEach((n, k) => {
     const b = document.createElement('button'); b.textContent = n; $('#ethnicity').append(b);
-    b.onclick = () => { eth.has(k) ? eth.delete(k) : eth.add(k); b.classList.toggle('on'); if (state.face && !state.face.mine) roll(state.face.seed); };
+    b.onclick = () => { eth.has(k) ? eth.delete(k) : eth.add(k); b.classList.toggle('on'); if (state.face?.seed !== undefined) roll(state.face.seed); };
   });
   function roll(seed) {
     state.face = { seed, gender: +$('#gender').value, variety: +$('#variety').value, eth: [...eth] };
     applyIdentity();
   }
   $('#roll').onclick = () => roll(newSeed());
-  $('#gender').addEventListener('change', () => roll(state.face && !state.face.mine ? state.face.seed : newSeed()));
-  $('#variety').addEventListener('change', () => roll(state.face && !state.face.mine ? state.face.seed : newSeed()));
+  $('#gender').addEventListener('change', () => roll(state.face?.seed ?? newSeed()));
+  $('#variety').addEventListener('change', () => roll(state.face?.seed ?? newSeed()));
   $('#neutral').onclick = () => {
     state.face = null; state.idTrim = {};
     $$('#idSliders input').forEach(i => { i.value = 0; $('output', i.parentElement).textContent = '0.0'; });
@@ -148,7 +150,7 @@
   const Hair = FaceHair.create(head);
   let hairGeo = null, hairDirty = true, hairKeep = 0;
   const HAIR_KINDS = [['style', 'hairStyles', FaceHair.STYLES], ['brow', 'browStyles', FaceHair.BROWS],
-    ['beard', 'beardStyles', FaceHair.BEARDS], ['stache', 'stacheStyles', FaceHair.STACHES]];
+    ['beard', 'beardStyles', FaceHair.BEARDS], ['stache', 'stacheStyles', FaceHair.STACHES], ['lash', 'lashStyles', FaceHair.LASHES]];
   const hairChips = {};
   /* Called after every hair change; a selected saved face remembers its hair. */
   function hairChanged() {
@@ -186,8 +188,9 @@
   $('#hairVariety').addEventListener('input', e => { state.hair.variety = +e.target.value; hairChanged(); });
   $('#hairColor').addEventListener('input', e => { state.hair.color = e.target.value; hairChanged(); });
   function rollHair(seed) {
-    const r = rng(seed), h = state.hair, pick = list => r() * list.length | 0, male = state.face && !state.face.mine ? state.face.gender : .5;
+    const r = rng(seed), h = state.hair, pick = list => r() * list.length | 0, male = state.face?.muse ? 0 : state.face?.gender ?? .5;
     h.seed = seed;
+    h.lash = r() < 1 - male ? 1 : 0;
     h.style = pick(FaceHair.STYLES); h.brow = pick(FaceHair.BROWS);
     h.beard = r() < male * .45 ? pick(FaceHair.BEARDS) : -1;
     h.stache = h.beard >= 0 ? (r() < .6 ? pick(FaceHair.STACHES) : -1) : (r() < male * .12 ? pick(FaceHair.STACHES) : -1);
@@ -211,6 +214,27 @@
     b.classList.toggle('on'); dirty = true;
   });
   $('#speed').addEventListener('input', e => state.speed = +e.target.value);
+
+  /* ---------- daylight ---------- */
+  const hourInput = $('#hour');
+  const showHour = () => {
+    const m = Math.round(state.hour * 60);
+    $('output', hourInput.parentElement).textContent = `${m / 60 | 0}:${String(m % 60).padStart(2, '0')}`;
+    hourInput.value = state.hour;
+  };
+  hourInput.addEventListener('input', () => { state.hour = +hourInput.value; showHour(); });
+  $('#sunMoves').addEventListener('change', e => state.sunMoves = e.target.checked);
+  showHour();
+
+  /* ---------- the showcase face ---------- */
+  const MUSE = { muse: true };
+  const MUSE_HAIR = { style: 13, brow: 1, lash: 0, color: '#4e3120', variety: 0, trim: { dens: .8, thick: .2, wave: .25, bDens: .3, bArch: .15 } };
+  function muse() {
+    state.face = MUSE; state.idTrim = {};
+    $$('#idSliders input').forEach(i => { i.value = 0; $('output', i.parentElement).textContent = '0.0'; });
+    applyIdentity(); setHair(MUSE_HAIR);
+  }
+  $('#muse').onclick = muse;
 
   /* ---------- animation layers ---------- */
   const names = head.header.expressionNames;
@@ -259,29 +283,100 @@
   canvas.addEventListener('wheel', e => { e.preventDefault(); cam.dist = Math.min(2.2, Math.max(0.5, cam.dist * Math.exp(e.deltaY * 0.001))); }, { passive: false });
 
   /* ---------- renderer ---------- */
-  const VS = `attribute vec3 p,n,c,a; uniform mat4 mv,pr; varying vec3 vn,vc,vp,va;
-    void main(){ vec4 q=mv*vec4(p,1.); vp=q.xyz; vn=mat3(mv)*n; vc=c; va=a; gl_Position=pr*q; }`;
-  const FS = `precision mediump float; varying vec3 vn,vc,vp,va; uniform int look; uniform float photo; uniform sampler2D tex;
+  /* Daylight: a warm sun with soft shadows, a blue sky from above, light bouncing from below. */
+  const LIGHT = `precision highp float;
+    uniform vec3 sunDir, sunCol, skyCol, gndCol, upDir; uniform sampler2D shadowMap;
+    varying vec4 vs;
+    float unpack(vec4 c){ return dot(c, vec4(1., 1./255., 1./65025., 1./16581375.)); }
+    float sunlit(float bias){
+      vec3 q = vs.xyz*.5+.5;
+      if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.) return 1.;
+      float s=0.;
+      for(int i=-2;i<=1;i++) for(int j=-2;j<=1;j++)
+        s += step(q.z-bias, unpack(texture2D(shadowMap, q.xy + (vec2(float(i),float(j))+.5)*(1.3/1024.))));
+      return s/16.;
+    }
+    vec3 toLinear(vec3 c){ return pow(c, vec3(2.2)); }
+    vec3 film(vec3 x){ x*=.74; x=(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14); return pow(clamp(x,0.,1.), vec3(1./2.2)); }`;
+  const VS = `attribute vec3 p,n,c,a,rest; attribute vec4 m; attribute float ao;
+    uniform mat4 mv,pr,sun; varying vec3 vn,vc,vp,va,vr; varying vec4 vm,vs; varying float vo;
+    void main(){ vec4 q=mv*vec4(p,1.); vp=q.xyz; vn=mat3(mv)*n; vc=c; va=a; vr=rest; vm=m; vo=ao;
+      vs=sun*vec4(p+n*.0026,1.); gl_Position=pr*q; }`;
+  const FS = LIGHT + `
+    varying vec3 vn,vc,vp,va,vr; varying vec4 vm; varying float vo; uniform int look; uniform float photo; uniform sampler2D tex;
+    float hash(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453); }
+    float noise(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+      return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x), mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+                 mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x), mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y), f.z); }
     void main(){ vec3 N=normalize(vn), V=normalize(-vp);
-      float rim=pow(1.-abs(dot(N,V)),2.5)*mix(.3,1.,smoothstep(.2,.5,dot(vc,vec3(.33))));
-      vec3 base = look==1 ? vec3(.62,.63,.68) : vc;
-      float key=max(dot(N,normalize(vec3(.45,.55,.7))),0.), fill=max(dot(N,normalize(vec3(-.8,.1,.4))),0.);
+      float side=smoothstep(-.3,.3,N.x), rim=pow(1.-abs(dot(N,V)),2.5);
+      vec3 neon=mix(vec3(0.,.9,1.),vec3(1.,.2,.85),side);
+      if(look==2){ gl_FragColor=vec4(neon*(rim*.8+.08),1.); return; }
+      if(look==3){ gl_FragColor=vec4(neon*(.35+.65*max(dot(N,sunDir),0.)),1.); return; }
+
+      float kind = floor(vm.w*255.+.5), skin = step(kind,.5), eye = step(.5,kind)*step(kind,1.5), tooth=step(1.5,kind)*step(kind,2.5);
+      float lip = vm.x*skin, detail = skin*(1.-photo*.8);
+      vec3 base = vc;
+      float gloss=.16, power=24.;
+      if(skin>.5){
+        float big=noise(vr*260.)-.5, mid=noise(vr*900.)-.5, fine=noise(vr*2600.)-.5;
+        base *= 1. + detail*(big*.07 + mid*.05 + fine*.045);
+        base = mix(base, base*vec3(1.08,.87,.85), vm.y*.42*detail);
+        base = mix(base, base*vec3(.84,.74,.74), vm.z*.55*detail);
+        float freckle = smoothstep(.74,.86,noise(vr*1500.))*smoothstep(.15,.6,vm.y);
+        base = mix(base, base*vec3(.8,.66,.55), freckle*.32*detail);
+        base = mix(base, vec3(.69,.36,.37)*(1.+mid*.18), smoothstep(.15,.85,vm.x)*.78*detail);
+        gloss = mix(.12 + noise(vr*1400.)*.12, .34, lip); power = mix(22., 70., lip);
+        /* pores: nudge the normal */
+        float e=.00035; vec3 g=vec3(noise((vr+vec3(e,0,0))*1900.), noise((vr+vec3(0,e,0))*1900.), noise((vr+vec3(0,0,e))*1900.)) - noise(vr*1900.);
+        N = normalize(N - g*.32*detail);
+      }
+      if(eye>.5){
+        vec2 d = vr.xy - vec2(sign(vr.x)*.03095, .3031);
+        float r = length(d)/.0061;
+        vec3 sclera = vec3(.87,.85,.83)*(1.-.16*smoothstep(1.1,2.3,r));
+        float streak = noise(vec3(atan(d.y,d.x)*14., r*3., 0.));
+        vec3 iris = mix(vec3(.54,.38,.20), vec3(.24,.36,.36), smoothstep(.35,.8,r))*(.72+.55*streak);
+        iris *= 1.-.55*smoothstep(.78,1.,r);
+        iris = mix(vec3(.02), iris, smoothstep(.36,.44,r));
+        base = mix(iris, sclera, smoothstep(.93,1.07,r));
+        gloss=.55; power=180.;
+      }
+      if(tooth>.5){ base=vec3(.84,.80,.72); gloss=.3; power=50.; }
       float sharp = look==1 ? 0. : va.z*photo;
       if(sharp>0.) base=mix(base,texture2D(tex,va.xy).rgb,sharp);
-      vec3 col=base*(.22+.72*key+.22*fill*vec3(.6,.8,1.));
-      // Photos already carry their own light, so shade them less.
-      if(look==0) col=mix(col,base*(.62+.42*key+.1*fill),photo);
-      col+=pow(max(dot(N,normalize(normalize(vec3(.45,.55,.7))+V)),0.),40.)*.16*(1.-photo*.8);
-      float side=smoothstep(-.3,.3,N.x); col+=rim*mix(vec3(0.,.55,.7),vec3(.7,.05,.55),side);
-      if(look==2) gl_FragColor=vec4(mix(vec3(0.,.9,1.),vec3(1.,.2,.85),side)*(rim*.8+.08),1.);
-      else if(look==3) gl_FragColor=vec4(mix(vec3(0.,.9,1.),vec3(1.,.2,.85),side)*(.35+.65*key),1.);
-      else gl_FragColor=vec4(col,1.); }`;
+      if(look==1){ base=vec3(.66,.64,.62); gloss=.1; power=16.; skin=0.; lip=0.; eye=0.; }
+
+      vec3 albedo = toLinear(base);
+      float nl = dot(N,sunDir), shade = sunlit(.0065);
+      /* light seeps under skin: red reaches further past the shadow edge than blue */
+      vec3 wrap = skin>.5 ? vec3(.34,.17,.11) : vec3(.05);
+      vec3 diff = clamp((vec3(nl)+wrap)/(1.+wrap),0.,1.);
+      vec3 occl = mix(vec3(1.), vec3(shade), .92); occl = mix(occl, sqrt(occl)*vec3(1.,.93,.9), skin*.35);
+      float hemi = dot(N,upDir)*.5+.5;
+      vec3 amb = mix(gndCol, skyCol, hemi) * mix(vec3(vo), vec3(vo, vo*vo, vo*vo), skin*.35);
+      vec3 col = albedo*(sunCol*diff*occl + amb);
+      vec3 H = normalize(sunDir+V);
+      float fres = .35 + .65*pow(1.-max(dot(N,V),0.),4.);
+      col += sunCol * pow(max(dot(N,H),0.),power) * gloss * shade * step(0.,nl) * (power+8.)/60. * (1.-photo*.6);
+      col += skyCol * fres * gloss * .22 * vo;
+      col += skyCol * pow(1.-max(dot(N,V),0.),3.) * .2 * hemi;
+      col = mix(col, albedo*(sunCol*(.32+.2*max(nl,0.)*shade) + skyCol*.9), sharp*.6);   // photos carry their own light
+      if(eye>.5){ /* the window reflected in the eye, and the upper lid's shadow */
+        vec2 d = vr.xy - vec2(sign(vr.x)*.03095, .3031);
+        col *= 1.-.45*smoothstep(.0008,.0052,d.y);
+        col += vec3(1.3)*(1.-smoothstep(.0007,.0012,length(d-vec2(.0019,.0021)))) + vec3(.25)*(1.-smoothstep(.0004,.0008,length(d-vec2(-.0022,-.0018))));
+      }
+      gl_FragColor=vec4(film(col),1.); }`;
   const prog = gl.createProgram();
-  for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) {
-    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
-    gl.attachShader(prog, s);
-  }
+  const compile = (program, pairs) => {
+    for (const [type, src] of pairs) {
+      const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+      gl.attachShader(program, s);
+    }
+  };
+  compile(prog, [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]);
   gl.linkProgram(prog); gl.useProgram(prog);
   const buffer = (name, size, type, normalize) => {
     const b = gl.createBuffer(), loc = gl.getAttribLocation(prog, name);
@@ -298,6 +393,29 @@
   const triB = gl.createBuffer(), lineB = gl.createBuffer();
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, triB); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, head.triangles, gl.STATIC_DRAW);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, lineB); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, lines, gl.STATIC_DRAW);
+  const restB = buffer('rest', 3, gl.FLOAT, false);
+  gl.bufferData(gl.ARRAY_BUFFER, Float32Array.from(head.a.template), gl.STATIC_DRAW);
+  const maskB = buffer('m', 4, gl.UNSIGNED_BYTE, true);
+  gl.bufferData(gl.ARRAY_BUFFER, head.a.mask, gl.STATIC_DRAW);
+  const aoB = buffer('ao', 1, gl.FLOAT, false), ao = new Float32Array(head.V);
+  /* Creases get less sky: how far the neighbours of a vertex rise above its surface. */
+  function occlusion(v, n) {
+    const sum = new Float32Array(head.V), count = new Float32Array(head.V), t = head.triangles;
+    for (let i = 0; i < t.length; i += 3) for (let e = 0; e < 3; e++) {
+      const a = t[i+e], b = t[i+(e+1)%3];
+      const x = v[3*b]-v[3*a], y = v[3*b+1]-v[3*a+1], z = v[3*b+2]-v[3*a+2], l = Math.hypot(x, y, z) || 1;
+      const up = (x*n[3*a] + y*n[3*a+1] + z*n[3*a+2]) / l;
+      sum[a] += up; count[a]++; sum[b] -= (x*n[3*b] + y*n[3*b+1] + z*n[3*b+2]) / l; count[b]++;
+    }
+    for (let i = 0; i < head.V; i++) sum[i] /= count[i] || 1;
+    for (let pass = 0; pass < 2; pass++) {          // soften
+      const s = sum.slice(), c = new Float32Array(head.V).fill(1);
+      for (let i = 0; i < t.length; i += 3) for (let e = 0; e < 3; e++) { const a = t[i+e], b = t[i+(e+1)%3]; s[a] += sum[b]; c[a]++; }
+      for (let i = 0; i < head.V; i++) sum[i] = s[i] / c[i];
+    }
+    for (let i = 0; i < head.V; i++) ao[i] = Math.max(.35, Math.min(1, 1 - 2.6 * Math.max(0, sum[i]) + .25 * Math.min(0, sum[i])));
+    return ao;
+  }
   const uvB = buffer('a', 3, gl.UNSIGNED_SHORT, true), texture = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, texture);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array(3));
@@ -334,48 +452,116 @@
 
   /* Hair has its own small program: strands are lit along their direction. */
   if (!gl.getExtension('OES_element_index_uint')) return fail('This device cannot draw the hair strands.');
-  const HVS = `attribute vec3 p,t,c; uniform mat4 mv,pr; uniform mat3 turn; varying vec3 vt,vc,vp;
-    void main(){ vec4 q=mv*vec4(p,1.); vp=q.xyz; vt=mat3(mv)*(turn*t); vc=c; gl_Position=pr*q; }`;
-  const HFS = `precision mediump float; varying vec3 vt,vc,vp; uniform int look;
-    void main(){ vec3 T=normalize(vt), V=normalize(-vp), L=normalize(vec3(.45,.55,.7));
-      vec3 base = look==1 ? vec3(.5,.51,.56) : vc;
-      float d=sqrt(max(0.,1.-pow(dot(T,L),2.))), h=sqrt(max(0.,1.-pow(dot(T,normalize(L+V)),2.)));
-      vec3 col=base*(.3+.75*d)+pow(h,48.)*.2*mix(base,vec3(1.),.35);
+  const HVS = `attribute vec3 p,t,c; uniform mat4 mv,pr,sun; uniform mat3 turn; varying vec3 vt,vc,vp; varying vec4 vs;
+    void main(){ vec4 q=mv*vec4(p,1.); vp=q.xyz; vt=mat3(mv)*(turn*t); vc=c; vs=sun*vec4(p,1.); gl_Position=pr*q; }`;
+  const HFS = LIGHT + `
+    varying vec3 vt,vc,vp; uniform int look;
+    void main(){ vec3 T=normalize(vt), V=normalize(-vp);
       vec3 neon=mix(vec3(0.,.9,1.),vec3(1.,.2,.85),smoothstep(-.3,.3,vp.x*8.));
-      if(look==2) gl_FragColor=vec4(neon*.05,1.);
-      else if(look==3) gl_FragColor=vec4(neon*(.25+.6*d),1.);
-      else gl_FragColor=vec4(col,1.); }`;
+      float d=sqrt(max(0.,1.-pow(dot(T,sunDir),2.)));
+      if(look==2){ gl_FragColor=vec4(neon*.05,1.); return; }
+      if(look==3){ gl_FragColor=vec4(neon*(.25+.6*d),1.); return; }
+      vec3 albedo = toLinear(look==1 ? vec3(.5,.49,.48) : vc);
+      float shade = .25+.75*sunlit(.006);
+      vec3 H=normalize(sunDir+V);
+      float s1=sqrt(max(0.,1.-pow(dot(T,H),2.))), s2=sqrt(max(0.,1.-pow(dot(normalize(T+H*.18),H),2.)));
+      vec3 col = albedo*(sunCol*(.18+.72*d)*shade + (skyCol+gndCol)*.62);
+      col += sunCol*shade*(pow(s1,90.)*.05 + pow(s2,18.)*sqrt(albedo)*.09);
+      gl_FragColor=vec4(film(col),1.); }`;
   const hairProg = gl.createProgram();
-  for (const [type, src] of [[gl.VERTEX_SHADER, HVS], [gl.FRAGMENT_SHADER, HFS]]) {
-    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
-    gl.attachShader(hairProg, s);
-  }
+  compile(hairProg, [[gl.VERTEX_SHADER, HVS], [gl.FRAGMENT_SHADER, HFS]]);
   gl.linkProgram(hairProg);
   const hair = { p: gl.createBuffer(), t: gl.createBuffer(), c: gl.createBuffer(), i: gl.createBuffer() };
   const hairAt = Object.fromEntries(['p', 't', 'c'].map(n => [n, gl.getAttribLocation(hairProg, n)]));
-  const hairU = Object.fromEntries(['mv', 'pr', 'turn', 'look'].map(n => [n, gl.getUniformLocation(hairProg, n)]));
-  const headAttribs = ['p', 'n', 'c', 'a'].map(n => gl.getAttribLocation(prog, n));
+  const LIGHTS = ['sun', 'sunDir', 'sunCol', 'skyCol', 'gndCol', 'upDir', 'shadowMap'];
+  const hairU = Object.fromEntries(['mv', 'pr', 'turn', 'look', ...LIGHTS].map(n => [n, gl.getUniformLocation(hairProg, n)]));
+  const headU = Object.fromEntries(LIGHTS.map(n => [n, gl.getUniformLocation(prog, n)]));
+  const headLayout = [[posB, 'p', 3, gl.FLOAT, false], [norB, 'n', 3, gl.FLOAT, false], [colB, 'c', 3, gl.UNSIGNED_BYTE, true],
+    [uvB, 'a', 3, gl.UNSIGNED_SHORT, true], [restB, 'rest', 3, gl.FLOAT, false], [maskB, 'm', 4, gl.UNSIGNED_BYTE, true], [aoB, 'ao', 1, gl.FLOAT, false]]
+    .map(([b, n, size, type, norm]) => ({ b, at: gl.getAttribLocation(prog, n), size, type, norm }));
+  const headOff = () => headLayout.forEach(l => gl.disableVertexAttribArray(l.at));
+  const headOn = () => headLayout.forEach(l => { gl.bindBuffer(gl.ARRAY_BUFFER, l.b); gl.enableVertexAttribArray(l.at); gl.vertexAttribPointer(l.at, l.size, l.type, l.norm, 0, 0); });
+
+  /* Sun shadows: distance from the sun, packed into a colour texture. */
+  const SVS = `attribute vec3 p; uniform mat4 sun; void main(){ gl_Position=sun*vec4(p,1.); }`;
+  const SFS = `precision highp float;
+    void main(){ vec4 e=fract(vec4(1.,255.,65025.,16581375.)*gl_FragCoord.z); gl_FragColor=e-e.yzww*vec4(vec3(1./255.),0.); }`;
+  const shadowProg = gl.createProgram();
+  compile(shadowProg, [[gl.VERTEX_SHADER, SVS], [gl.FRAGMENT_SHADER, SFS]]);
+  gl.linkProgram(shadowProg);
+  const shadowAt = gl.getAttribLocation(shadowProg, 'p'), shadowSun = gl.getUniformLocation(shadowProg, 'sun');
+  const shadowTex = gl.createTexture(), shadowFb = gl.createFramebuffer(), shadowZ = gl.createRenderbuffer();
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1024, 1024, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]])
+    gl.texParameteri(gl.TEXTURE_2D, k, v);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindRenderbuffer(gl.RENDERBUFFER, shadowZ); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, 1024, 1024);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, shadowTex, 0);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, shadowZ);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+  const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  /* Where the sun is and what colour everything gets at a given hour. */
+  function daylight(hour) {
+    const day = Math.min(1, Math.max(0, (hour - 6) / 14)), high = Math.sin(Math.PI * day);
+    const az = (day - .5) * 1.9 - .12, el = .12 + .72 * high, warm = 1 - Math.min(1, Math.max(0, (high - .35) / .55));
+    return {
+      dir: [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)],
+      sun: mix([1.9, 1.76, 1.62], [2.15, 1.18, .6], warm),
+      sky: mix([.46, .55, .72], [.34, .34, .52], warm),
+      ground: mix([.30, .23, .19], [.24, .15, .12], warm),
+      top: mix([92, 122, 156], [72, 66, 112], warm), bottom: mix([188, 178, 170], [196, 134, 108], warm)
+    };
+  }
+  /* Orthographic view from the sun, framing head and shoulders (column-major). */
+  function sunMatrix(d) {
+    const l = Math.hypot(d[2], d[0]) || 1, x = [d[2] / l, 0, -d[0] / l];
+    const y = [d[1]*x[2] - d[2]*x[1], d[2]*x[0] - d[0]*x[2], d[0]*x[1] - d[1]*x[0]];
+    const c = [0, .24, .02], s = 1 / .24, z = -1 / .6, dot = v => v[0]*c[0] + v[1]*c[1] + v[2]*c[2];
+    return [x[0]*s, y[0]*s, d[0]*z, 0,  x[1]*s, y[1]*s, d[1]*z, 0,  x[2]*s, y[2]*s, d[2]*z, 0,  -dot(x)*s, -dot(y)*s, -dot(d)*z, 1];
+  }
+  function drawShadows(sun) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFb); gl.viewport(0, 0, 1024, 1024);
+    gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+    headOff(); gl.useProgram(shadowProg); gl.uniformMatrix4fv(shadowSun, false, sun); gl.enableVertexAttribArray(shadowAt);
+    gl.bindBuffer(gl.ARRAY_BUFFER, posB); gl.vertexAttribPointer(shadowAt, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, triB); gl.drawElements(gl.TRIANGLES, head.triangles.length, gl.UNSIGNED_SHORT, 0);
+    if (hairGeo && hairGeo.strands) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, hair.p); gl.vertexAttribPointer(shadowAt, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, hair.i); gl.drawElements(gl.TRIANGLES, hairGeo.index.length, gl.UNSIGNED_INT, 0);
+    }
+    gl.disableVertexAttribArray(shadowAt); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.useProgram(prog); headOn();
+  }
+  function setLights(u, sun, light, R) {
+    const toView = d => [R[0]*d[0] + R[3]*d[1] + R[6]*d[2], R[1]*d[0] + R[4]*d[1] + R[7]*d[2], R[2]*d[0] + R[5]*d[1] + R[8]*d[2]];
+    gl.uniformMatrix4fv(u.sun, false, sun); gl.uniform3fv(u.sunDir, toView(light.dir)); gl.uniform3fv(u.upDir, toView([0, 1, 0]));
+    gl.uniform3fv(u.sunCol, light.sun); gl.uniform3fv(u.skyCol, light.sky); gl.uniform3fv(u.gndCol, light.ground); gl.uniform1i(u.shadowMap, 1);
+  }
+  let backdrop = '';
+  function paintSky(light) {
+    const css = state.look > 1 ? '' : `linear-gradient(rgb(${light.top.map(Math.round)}), rgb(${light.bottom.map(Math.round)}))`;
+    if (css !== backdrop) $('#stage').style.background = backdrop = css;
+  }
   let hairPos = new Float32Array(0), skinColors = null;
-  function drawHair(mv, pr) {
+  function drawHair(mv, pr, sun, light, R) {
     if (!hairGeo || !hairGeo.strands) return;
-    gl.useProgram(hairProg);
-    headAttribs.forEach(a => gl.disableVertexAttribArray(a));
+    headOff(); gl.useProgram(hairProg);
     for (const [n, size, type, norm] of [['p', 3, gl.FLOAT, false], ['t', 3, gl.FLOAT, false], ['c', 3, gl.UNSIGNED_BYTE, true]]) {
       gl.bindBuffer(gl.ARRAY_BUFFER, hair[n]); gl.enableVertexAttribArray(hairAt[n]); gl.vertexAttribPointer(hairAt[n], size, type, norm, 0, 0);
     }
-    const R = head.headRot;
+    const H = head.headRot;
     gl.uniformMatrix4fv(hairU.mv, false, mv); gl.uniformMatrix4fv(hairU.pr, false, pr);
-    gl.uniformMatrix3fv(hairU.turn, false, [R[0],R[3],R[6], R[1],R[4],R[7], R[2],R[5],R[8]]);
+    gl.uniformMatrix3fv(hairU.turn, false, [H[0],H[3],H[6], H[1],H[4],H[7], H[2],H[5],H[8]]);
     gl.uniform1i(hairU.look, state.look);
+    setLights(hairU, sun, light, R);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, hair.i);
     gl.drawElements(gl.TRIANGLES, hairGeo.index.length, gl.UNSIGNED_INT, 0);
     Object.values(hairAt).forEach(a => gl.disableVertexAttribArray(a));
-    gl.useProgram(prog);
-    headAttribs.forEach(a => gl.enableVertexAttribArray(a));
-    for (const [b, a, size, type, norm] of [[posB, 0, 3, gl.FLOAT, false], [norB, 1, 3, gl.FLOAT, false], [colB, 2, 3, gl.UNSIGNED_BYTE, true], [uvB, 3, 3, gl.UNSIGNED_SHORT, true]]) {
-      gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.vertexAttribPointer(headAttribs[a], size, type, norm, 0, 0);
-    }
+    gl.useProgram(prog); headOn();
   }
   /* Grows the strands again after a change of style or identity. */
   function regrow() {
@@ -404,6 +590,8 @@
   function draw() {
     const dpr = Math.min(devicePixelRatio || 1, 2), w = canvas.clientWidth * dpr | 0, h = canvas.clientHeight * dpr | 0;
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    const light = daylight(state.hour), sun = sunMatrix(light.dir);
+    drawShadows(sun); paintSky(light);
     gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cx = Math.cos(cam.pitch), sx = Math.sin(cam.pitch);
     const dist = cam.dist * Math.max(1, 0.9 * h / w), mid = [0, 0.245, 0.02];
@@ -416,19 +604,21 @@
     const pr = [f*h/w,0,0,0, 0,f,0,0, 0,0,(far+near)/(near-far),-1, 0,0,2*far*near/(near-far),0];
     gl.uniformMatrix4fv(uPR, false, pr);
     gl.uniform1i(uLook, state.look);
+    setLights(headU, sun, light, R);
     dress();
     gl.uniform1f(uPhoto, skinned ? 1 : 0);
     if (state.look === 2) { gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); }
     else { gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); }
     if (state.look === 3) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, lineB); gl.drawElements(gl.LINES, lines.length, gl.UNSIGNED_SHORT, 0); }
     else { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, triB); gl.drawElements(gl.TRIANGLES, head.triangles.length, gl.UNSIGNED_SHORT, 0); }
-    drawHair(mv, pr);
+    drawHair(mv, pr, sun, light, R);
   }
 
   let verts, time = 0, last = null;
   const RAD = Math.PI / 180;
   function step(dt) {
     time += dt * state.speed;
+    if (state.sunMoves) { state.hour = 7 + (state.hour - 7 + dt * 1.2) % 12; showHour(); }
     const a = state.anims, t = time, layers = [], P = state.pose;
     const rot = head.rotations;
     rot.set([P.neck[0]*RAD, P.neck[1]*RAD, P.neck[2]*RAD, P.head[0]*RAD, P.head[1]*RAD, P.head[2]*RAD, 0,0,0, 0,0,0]);
@@ -463,7 +653,9 @@
     if (dirty || moving || grown) {
       verts = head.evaluate(layers); dirty = false;
       gl.bindBuffer(gl.ARRAY_BUFFER, posB); gl.bufferData(gl.ARRAY_BUFFER, verts, gl.DYNAMIC_DRAW);
-      gl.bindBuffer(gl.ARRAY_BUFFER, norB); gl.bufferData(gl.ARRAY_BUFFER, head.normals(verts), gl.DYNAMIC_DRAW);
+      const normals = head.normals(verts);
+      gl.bindBuffer(gl.ARRAY_BUFFER, norB); gl.bufferData(gl.ARRAY_BUFFER, normals, gl.DYNAMIC_DRAW);
+      if (grown || !moving) { gl.bindBuffer(gl.ARRAY_BUFFER, aoB); gl.bufferData(gl.ARRAY_BUFFER, occlusion(verts, normals), gl.DYNAMIC_DRAW); }
       if (hairGeo) {
         Hair.place(hairGeo, verts, head.headRot, hairPos);
         gl.bindBuffer(gl.ARRAY_BUFFER, hair.p); gl.bufferData(gl.ARRAY_BUFFER, hairPos, gl.DYNAMIC_DRAW);
@@ -514,7 +706,7 @@
     return new Blob([buf], { type: 'model/stl' });
   }
   const preset = () => ({ app: 'FaceBuild3r', version: 1, face: state.face, idTrim: state.idTrim, exTrim: state.exTrim,
-    expr: state.expr, exSeed: state.exSeed, strength: state.strength, pose: state.pose, hair: state.hair, saved: current()?.record || null });
+    expr: state.expr, exSeed: state.exSeed, strength: state.strength, pose: state.pose, hour: state.hour, hair: state.hair, saved: current()?.record || null });
   $$('[data-save]').forEach(b => b.onclick = () => {
     const kind = b.dataset.save, stamp = 'facebuild3r-' + Date.now();
     step(0);
@@ -534,12 +726,13 @@
       const trims = (o, n) => Object.fromEntries(Object.entries(o || {}).filter(([k, v]) => +k >= 0 && +k < n && Number.isFinite(v)));
       let own = null;
       if (p.saved) { own = unpack(p.saved); await own.ready; mine.set(own.id, own); await FaceScan.faces.put(own.record); listFaces(); }
-      state.face = own ? { mine: own.id } : p.face && !p.face.mine ? { seed: num(p.face.seed, 1) | 0, gender: num(p.face.gender, .5), variety: num(p.face.variety, 1),
+      state.face = own ? { mine: own.id } : p.face?.muse ? MUSE : p.face && !p.face.mine ? { seed: num(p.face.seed, 1) | 0, gender: num(p.face.gender, .5), variety: num(p.face.variety, 1),
         eth: (p.face.eth || []).filter(k => ETHNICITIES[k]) } : null;
       state.idTrim = trims(p.idTrim, head.I); state.exTrim = trims(p.exTrim, head.E);
       state.expr = (p.expr || []).filter(i => EXPRESSIONS[i]); state.exSeed = num(p.exSeed, 7) | 0; state.strength = num(p.strength, 1);
       POSE.forEach(([j, k], n) => { poseInputs[n].value = num(p.pose?.[j]?.[k], 0); poseInputs[n].dispatchEvent(new Event('input')); });
       setHair(p.hair);
+      state.hour = Math.min(19, Math.max(7, num(p.hour, 10.5))); showHour();
       syncExpr(); applyIdentity(); applyExpression(); toast('Preset loaded');
     } catch { toast('That file is not a FaceBuild3r preset'); }
   };
@@ -665,7 +858,7 @@
   guide.addEventListener('close', () => { try { localStorage.setItem('facebuild3r.guide', '1'); } catch {} });
   $('#help').onclick = () => { show(0); guide.showModal(); };
 
-  applyIdentity();
+  muse();
   step(0);
   loading.hidden = true;
   let seen = false;
@@ -674,7 +867,7 @@
 
   // ?film=1 lets the capture script drive the clock frame by frame.
   const film = new URLSearchParams(location.search).has('film');
-  window.facebuild3r = { rollHair, setHair, hairInfo: () => hairGeo && { strands: hairGeo.strands, vertices: hairGeo.vertices },
+  window.facebuild3r = { muse, daylight, showHour, rollHair, setHair, hairInfo: () => hairGeo && { strands: hairGeo.strands, vertices: hairGeo.vertices },
     head, state, cam, step, roll, applyExpression, syncExpr, project, view, build, use, mine };
   if (!film) requestAnimationFrame(function loop(now) {
     step(last === null ? 0 : Math.min(0.1, (now - last) / 1000)); last = now; requestAnimationFrame(loop);

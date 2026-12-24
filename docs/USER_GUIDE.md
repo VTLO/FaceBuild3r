@@ -24,10 +24,10 @@ The result lands in **My faces** and behaves like any other head: expressions, p
 **Accuracy:** this is an estimate, not a 3D scan. The likeness comes mostly from the photo wrapped on the front; the shape is approximate, and the back and top of the head come from the model.
 
 ## Identity
-Set **Female ⟷ Male**, optionally pick one or more origin groups (the labels of Google's sampler), set **Variety**, then tap **New head**. With no group picked, each new head draws one at random. **Template** returns to the average head. **Main shape axes** nudge the first 16 shape components.
+Set **Female ⟷ Male**, optionally pick one or more origin groups (the labels of Google's sampler), set **Variety**, then tap **New head**. With no group picked, each new head draws one at random. **Muse** brings back the showcase face the app opens on (an original synthetic face, not a real person), and **Template** returns to the average head. **Main shape axes** nudge the first 16 shape components.
 
 ## Hair
-Tap a style to apply it, tap it again to remove it. 20 scalp styles, 6 eyebrows, 6 beards, 4 moustaches, 12 colours and a custom colour. **Amount** and **Variety** set how much and how irregular, **New hair** draws a random look, **Bald** clears it. **Fine control** has 36 sliders for the scalp, colour, eyebrows, beard and moustache. A saved face remembers its hair.
+Tap a style to apply it, tap it again to remove it. 20 scalp styles, 6 eyebrows, 2 eyelashes, 6 beards, 4 moustaches, 12 colours and a custom colour. **Amount** and **Variety** set how much and how irregular, **New hair** draws a random look, **Bald** clears it. **Fine control** has 39 sliders for the scalp, colour, eyebrows, eyelashes, beard and moustache. A saved face remembers its hair.
 
 Hair is not read from your photos: choose it yourself.
 
@@ -39,6 +39,9 @@ Neck, head and eye angles in degrees. **Eyes follow the pointer** makes the gaze
 
 ## Motion
 **Alive** (blinking, breathing, gaze), **Turntable**, **Expression tour**, **Identity morph**, **Yes / No**. They can be combined.
+
+## Daylight
+**Motion → Daylight:** **Time of day** runs from 07:00 to 19:00 and changes the sun, the sky, the shadows and the colour of the light. **Sun moves across the day** animates it. The sky shows behind the Skin and Clay looks.
 
 ## Export
 | Button | Result |

@@ -22,7 +22,7 @@
     style('Afro', { len: .075, lift: 1.3, grav: 0, curl: 1, vol: .9, dens: 1.4 }),
     style('Pixie', { len: .055, lift: .3, grav: .7, fwd: .5, part: .6, partAt: .02, side: .65, vol: .25 }),
     style('Bowl', { len: .085, lift: .2, grav: 1, fwd: .7, front: 1, vol: .3, dens: 1.2 }),
-    style('Bob', { len: .15, lift: .3, grav: 1.1, part: .7, partAt: .012, vol: .35 }),
+    style('Bob', { len: .15, lift: .3, grav: 1.1, part: .7, partAt: .012, vol: .35, under: 1 }),
     style('Curtains', { len: .12, lift: .35, grav: .9, part: 1, back: .3, vol: .3 }),
     style('Shoulder', { len: .22, lift: .25, grav: 1.2, part: .7, back: .2, vol: .3 }),
     style('Long', { len: .34, lift: .2, grav: 1.4, part: .7, back: .25, vol: .25 }),
@@ -52,6 +52,10 @@
     { name: 'Handlebar', len: .022, width: 1, dens: 1.2, droop: .2, curlUp: 1 },
     { name: 'Pencil', len: .005, width: .4, dens: .8, droop: .4, curlUp: 0 }
   ];
+  const LASHES = [
+    { name: 'Natural', len: .0062, dens: 1, thick: 1 },
+    { name: 'Long', len: .0085, dens: 1.3, thick: 1.15 }
+  ];
   const COLORS = [['Black', '#17120f'], ['Dark brown', '#2e1d12'], ['Brown', '#4e3120'], ['Light brown', '#7a5332'],
     ['Blonde', '#b8935a'], ['Platinum', '#d9c9a3'], ['Auburn', '#6b2a17'], ['Ginger', '#a44a1d'],
     ['Grey', '#8c8a86'], ['White', '#dedad2'], ['Cyan', '#1fb8d0'], ['Magenta', '#c11d9c']];
@@ -64,11 +68,12 @@
     Eyebrows: [['bLen', 'Length'], ['bDens', 'Density'], ['bThick', 'Thickness'], ['bWidth', 'Width'], ['bHeight', 'Height'],
       ['bArch', 'Arch'], ['bGap', 'Spacing'], ['bTilt', 'Tilt']],
     Beard: [['fLen', 'Length'], ['fDens', 'Density'], ['fThick', 'Thickness'], ['fVol', 'Volume'], ['fCurl', 'Curl'], ['fLine', 'Cheek line']],
-    Moustache: [['mLen', 'Length'], ['mDens', 'Density'], ['mThick', 'Thickness'], ['mWidth', 'Width'], ['mDroop', 'Droop'], ['mCurl', 'Tip curl']]
+    Moustache: [['mLen', 'Length'], ['mDens', 'Density'], ['mThick', 'Thickness'], ['mWidth', 'Width'], ['mDroop', 'Droop'], ['mCurl', 'Tip curl']],
+    Eyelashes: [['lLen', 'Length'], ['lDens', 'Density'], ['lCurl', 'Curl']]
   };
   const KEYS = Object.values(SLIDERS).flat().map(s => s[0]);
 
-  const defaults = () => ({ style: -1, brow: -1, beard: -1, stache: -1, color: '#2e1d12', seed: 1, variety: .5, amount: 1, trim: {} });
+  const defaults = () => ({ style: -1, brow: -1, beard: -1, stache: -1, lash: -1, color: '#2e1d12', seed: 1, variety: .5, amount: 1, trim: {} });
   /* Accepts anything (a preset file, a stored record) and returns a safe configuration. */
   function clean(h) {
     const d = defaults();
@@ -76,12 +81,13 @@
     const pick = (v, list) => Number.isInteger(v) && v >= 0 && v < list.length ? v : -1;
     const num = (v, lo, hi, alt) => Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : alt;
     d.style = pick(h.style, STYLES); d.brow = pick(h.brow, BROWS); d.beard = pick(h.beard, BEARDS); d.stache = pick(h.stache, STACHES);
+    d.lash = pick(h.lash, LASHES);
     if (/^#[0-9a-f]{6}$/i.test(h.color)) d.color = h.color;
     d.seed = num(h.seed, 0, 1e9, 1) | 0; d.variety = num(h.variety, 0, 1.5, .5); d.amount = num(h.amount, .3, 1.5, 1);
     for (const k of KEYS) { const v = num(h.trim?.[k], -1, 1, 0); if (v) d.trim[k] = v; }
     return d;
   }
-  const isBare = h => h.style < 0 && h.brow < 0 && h.beard < 0 && h.stache < 0;
+  const isBare = h => h.style < 0 && h.brow < 0 && h.beard < 0 && h.stache < 0 && !(h.lash >= 0);
 
   function rng(seed) {
     return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
@@ -261,14 +267,26 @@
           const stop = (x, y, z) => {
             if (z < .075 || y > (fringe ? .355 : .34) || y < .2) return [x, y, z];
             if (fringe) return [x, Math.max(y, .325 - t('front') * .03), z];
-            return Math.abs(x) < .068 ? [(x || side) > 0 ? .068 : -.068, y, z - .004] : [x, y, z];
+            return Math.abs(x) < .068 ? [x + ((x || side) > 0 ? 1 : -1) * Math.min(.006, .068 - Math.abs(x)), y, z - .003] : [x, y, z];
           };
           // Parted hair is swept off the forehead before it is allowed to fall.
           const fall = [comb[0] * .12, -grav + comb[1] * .25, comb[2] * .2];
           const swept = [side * 1.3, -grav * .2, -.7];
           const pull = s.part >= .5 && atFront > .3 ? (x, y, z) => z > .07 && y > .325 && Math.abs(x) < .06 ? swept : fall : fall;
-          const pts = twist(grow(from, d, L, K, pull, margin, stop), curl, wave, lockOf(root));
-          add(root, from, pts, width, r);
+          // A bob turns under at the ends.
+          const shaped = !s.under ? pull : (x, y, z) => {
+            const f = typeof pull === 'function' ? pull(x, y, z) : pull, u = 1 - smooth(.215, .262, y);
+            return [f[0] - x * 7 * s.under * u, f[1], f[2] - (z - C[2]) * 6 * s.under * u];
+          };
+          let pts = twist(grow(from, d, L, K, shaped, margin, stop), curl, wave, lockOf(root));
+          /* Whatever would still cross the face is cut there. */
+          if (!fringe && s.len > .03) {
+            const cross = pts.findIndex((q, i) => i && q[2] > .078 && q[1] < .357 && q[1] > .2 && Math.abs(q[0]) < .057);
+            if (cross > 0) pts = pts.slice(0, cross);
+            if (pts.length < 2) continue;
+          }
+          // fine, short-looking roots soften the hairline
+          add(root, from, pts, width * (.3 + .7 * smooth(0, .014, root.y - hairline(root.x, root.z, recede))), r);
         }
         const cover = .9 * clamp(s.dens * (1 + t('dens')) * amount);
         for (let i = 0; i < head.V; i++) {
@@ -291,16 +309,17 @@
           return Math.abs(y - curve(u)) < half * (1 - .65 * u * u) * (.7 + .6 * r());
         };
         const roots = sample(pool('brow', (x, y, z) => y > .295 && y < .34 && z > .085 && Math.abs(x) < .07), r,
-          Math.round(850 * s.dens * clamp(1 + t('bDens') * .9, .1, 2)), inside);
-        const len = s.len * (1 + t('bLen') * .8) * amount, width = .00024 * s.thick * (1 + t('bThick') * .7);
+          Math.round(620 * s.dens * clamp(1 + t('bDens') * .9, .1, 2)), inside);
+        const len = s.len * (1 + t('bLen') * .8) * amount, width = .00019 * s.thick * (1 + t('bThick') * .7);
         for (const root of roots) {
           const from = rootAt(shape.v, root), n = rootAt(shape.n, root), sx = Math.sign(root.x), u = (Math.abs(root.x) - gap) / span;
-          let d = [sx * (.25 + u), (1 - u) * .85 - .35 * u + (r()-.5)*.3, -.15 * u];
+          let d = [sx * (.55 + u), (1 - u) * .55 - .3 * u + (r()-.5)*.2, -.15 * u];
           const dot = d[0]*n[0] + d[1]*n[1] + d[2]*n[2];
           d = d.map((x, k) => x - n[k] * dot);        // lie along the skin
           const dl = Math.hypot(...d) || 1, L = len * (.7 + r() * .6);
           const pts = [0, 1/3, 2/3, 1].map(q => from.map((p, k) => p + d[k] / dl * L * q + n[k] * (.0004 + .0016 * q * (1 - q * .5))));
           add(root, from, pts, width, r);
+          strands[strands.length - 1].color = strands[strands.length - 1].color.map(c => c * .9);
         }
         for (let i = 0; i < head.V; i++) {
           const x = tmpl[3*i], y = tmpl[3*i+1], z = tmpl[3*i+2], u = (Math.abs(x) - gap) / span;
@@ -365,6 +384,25 @@
         for (let i = 0; i < head.V; i++) if (skin[i] && inside(tmpl[3*i], tmpl[3*i+1], tmpl[3*i+2])) tint[i] = Math.max(tint[i], .35);
       }
 
+      /* ----- eyelashes ----- */
+      if (cfg.lash >= 0) {
+        const s = LASHES[cfg.lash], r = rng(cfg.seed + 71);
+        const { lash_vi: LV, lash_w: LW, lash_info: LI } = head.a, n = LI.length / 2;
+        const dark = col.map(c => c * .25), curlUp = 1 + t('lCurl') * .8;
+        const per = clamp(2 * s.dens * (1 + t('lDens') * .8), .4, 4);
+        for (let k = 0; k < Math.round(n * per); k++) {
+          const i = k % n, upper = LI[2*i], u = LI[2*i+1];
+          const root = { vi: [LV[3*i], LV[3*i+1], LV[3*i+2]], w: [LW[3*i], LW[3*i+1], LW[3*i+2]] };
+          const from = rootAt(shape.v, root), sx = Math.sign(from[0]) || 1;
+          from[0] += (r() - .5) * .0007;
+          const L = s.len * (1 + t('lLen') * .7) * (upper > 0 ? .6 + .55 * Math.sin(Math.PI * (.12 + u * .7)) : .24) * (.8 + r() * .4);
+          const out = sx * (u - .4) * .9 + (r() - .5) * .25;
+          const pts = [0, .25, .5, .75, 1].map(q => [from[0] + out * L * q,
+            from[1] + upper * L * q * (-.18 + .95 * curlUp * q), from[2] + .00025 + L * q * (.95 - .3 * q)]);
+          strands.push({ root, at: rootAt(shape.v, root), points: pts, width: .00011 * s.thick, color: dark });
+        }
+      }
+
       return pack(strands, shape, tint, col);
     }
 
@@ -417,5 +455,5 @@
     return { build, place };
   }
 
-  g.FaceHair = { create, clean, defaults, isBare, STYLES, BROWS, BEARDS, STACHES, COLORS, SLIDERS };
+  g.FaceHair = { create, clean, defaults, isBare, STYLES, BROWS, BEARDS, STACHES, LASHES, COLORS, SLIDERS };
 })(window);

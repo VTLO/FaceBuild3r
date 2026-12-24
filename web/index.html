@@ -48,7 +48,7 @@
       <label>Female ⟷ Male <output></output><input id="gender" type="range" min="0" max="1" step="0.05" value="0.5"></label>
       <div class="chips" id="ethnicity"></div>
       <label>Variety <output></output><input id="variety" type="range" min="0" max="1.5" step="0.05" value="1"></label>
-      <div class="row"><button class="big" id="roll">⟳ New head</button><button id="neutral">Template</button></div>
+      <div class="row"><button class="big" id="roll">⟳ New head</button><button id="muse">Muse</button><button id="neutral">Template</button></div>
       <h2>Fine shape</h2>
       <div id="idSliders"></div>
     </section>
@@ -64,6 +64,8 @@
       <label class="check">Custom colour <input type="color" id="hairColor" value="#2e1d12"></label>
       <h2>Eyebrows</h2>
       <div class="chips" id="browStyles"></div>
+      <h2>Eyelashes</h2>
+      <div class="chips" id="lashStyles"></div>
       <h2>Beard</h2>
       <div class="chips" id="beardStyles"></div>
       <h2>Moustache</h2>
@@ -89,6 +91,9 @@
     </section>
 
     <section id="motion">
+      <h2>Daylight</h2>
+      <label>Time of day <output></output><input id="hour" type="range" min="7" max="19" step="0.1" value="10.5"></label>
+      <label class="check"><input type="checkbox" id="sunMoves"> Sun moves across the day</label>
       <h2>Animations</h2>
       <div class="chips" id="anims">
         <button data-anim="idle">Alive</button>
@@ -144,6 +149,7 @@
 <script src="fit.js"></script>
 <script src="scan.js"></script>
 <script src="hair.js"></script>
+<script src="muse.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

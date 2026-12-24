@@ -56,6 +56,65 @@ add('colors', colors)
 # Where hair may grow.
 add('skin', (group('skin_exterior') & ~group('ears')).astype(np.uint8))
 
+# Skin detail masks: lips, blush, soft shading (0-255) and the material (0 skin, 1 eye, 2 tooth, 3 mouth).
+pos = d['template_vertex_positions']
+edges = np.unique(np.sort(np.concatenate([tris[:, [0, 1]], tris[:, [1, 2]], tris[:, [2, 0]]]), axis=1), axis=0)
+def soften(m, n):
+    for _ in range(n):
+        total, count = m.copy(), np.ones_like(m)
+        for i, j in (edges.T, edges.T[::-1]):
+            np.add.at(total, i, m[j]); np.add.at(count, i, 1)
+        m = total / count
+    return m
+def either(*ns):
+    return np.any([group(n) for n in ns], axis=0).astype(float)
+mask = np.zeros((len(pos), 4), np.uint8)
+mask[:, 0] = np.clip(soften(either('upper_lip', 'lower_lip'), 1) * 255, 0, 255)
+blush = either('left_cheek_region', 'right_cheek_region', 'left_zygomatic_region', 'right_zygomatic_region', 'left_infraorbital_region', 'right_infraorbital_region')
+tip = np.exp(-(((pos - (0, .264, .146)) / .013) ** 2).sum(1))
+mask[:, 1] = np.clip((soften(blush, 14) + .7 * tip) * 255, 0, 255) * group('skin_exterior')
+lid = np.exp(-((pos[:, 1] - .3105) / .0055) ** 2 - ((np.abs(pos[:, 0]) - .032) / .017) ** 2) * (pos[:, 2] > .095)
+mask[:, 2] = np.clip(lid * 255, 0, 255) * group('skin_exterior')
+for kind, names_ in ((1, ('scleras', 'irises', 'pupils')), (2, ('teeth',)), (3, ('gums', 'tongue', 'mouth_sock'))):
+    mask[either(*names_) > 0, 3] = kind
+add('mask', mask)
+
+# Eyelash roots: where the lid meets the eyeball, seen from the front.
+eye = either('scleras', 'irises', 'pupils') > 0
+vi, wt, info = [], [], []
+for sx in (1, -1):
+    x0, x1, y0, y1, S = .012, .050, .292, .316, 16000
+    W, H = int((x1 - x0) * S), int((y1 - y0) * S)
+    depth = np.full((H, W), -1e9); tid = np.full((H, W), -1); bary = np.zeros((H, W, 3))
+    P = pos.copy(); P[:, 0] *= sx
+    near = np.where(((P[tris][:, :, 0] > x0 - .01) & (P[tris][:, :, 0] < x1 + .01) & (P[tris][:, :, 1] > y0 - .01) &
+                     (P[tris][:, :, 1] < y1 + .01) & (P[tris][:, :, 2] > .08)).all(1))[0]
+    gx, gy = np.meshgrid(x0 + (np.arange(W) + .5) / S, y0 + (np.arange(H) + .5) / S)
+    for t in near:
+        a_, b_, c_ = P[tris[t]]
+        den = (b_[1] - c_[1]) * (a_[0] - c_[0]) + (c_[0] - b_[0]) * (a_[1] - c_[1])
+        if abs(den) < 1e-12: continue
+        l0 = ((b_[1] - c_[1]) * (gx - c_[0]) + (c_[0] - b_[0]) * (gy - c_[1])) / den
+        l1 = ((c_[1] - a_[1]) * (gx - c_[0]) + (a_[0] - c_[0]) * (gy - c_[1])) / den
+        l2 = 1 - l0 - l1
+        z = l0 * a_[2] + l1 * b_[2] + l2 * c_[2]
+        hit = (l0 >= -1e-6) & (l1 >= -1e-6) & (l2 >= -1e-6) & (z > depth)
+        depth[hit] = z[hit]; tid[hit] = t; bary[hit] = np.stack([l0, l1, l2], -1)[hit]
+    ball = (tid >= 0) & eye[tris[np.maximum(tid, 0)]].all(-1)
+    cols = np.where(ball.sum(0) > 8)[0]
+    for upper, count in ((1, 46), (-1, 24)):
+        for u in np.linspace(.04, .96, count):
+            col = cols[int(u * (len(cols) - 1))]
+            rows = np.where(ball[:, col])[0]
+            row = rows.max() + 3 if upper > 0 else rows.min() - 3
+            t = tid[row, col]
+            if t < 0: continue
+            vi.append(tris[t]); wt.append(bary[row, col]); info.append((upper, u))
+add('lash_vi', np.array(vi, np.uint16))
+add('lash_w', np.array(wt, np.float32))
+add('lash_info', np.array(info, np.float32))
+print('eyelash roots', len(vi))
+
 samplers = {}
 for kind in ('identity', 'expression'):
     m = np.load(repo / f'gnm/shape/data/semantic_sampler/{kind}_decoder_model.npz', allow_pickle=False)

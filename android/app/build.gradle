@@ -7,8 +7,8 @@ android {
         applicationId 'com.vtlo.facebuild3r'
         minSdk 29
         targetSdk 35
-        versionCode 4
-        versionName '2.1.0'
+        versionCode 5
+        versionName '2.2.0'
     }
     // The web app is the single source: it is copied into the APK assets at build time.
     sourceSets.main.assets.srcDirs = [layout.buildDirectory.dir('webassets').get().asFile]

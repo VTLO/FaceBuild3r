@@ -244,8 +244,8 @@
         const vol = clamp(s.vol * jig() + t('vol') * .6, 0, 1.4), curl = clamp(s.curl + t('curl'), 0, 1.3), wave = clamp(s.wave + t('wave'), 0, 1.3);
         const topM = s.top * (1 + t('top') * .9), sideM = s.side * (1 + t('side') * .95), frontM = s.front * jig() * (1 + t('front') * .9);
         const partAt = s.partAt + t('partAt') * .045, recede = clamp(s.line + t('line'), -.4, 1);
-        const count = Math.round(5200 * clamp(s.dens * (1 + t('dens') * .9) * amount, .05, 1.8));
-        const width = .00052 * s.thick * (1 + t('thick') * .7);
+        const count = Math.round(9000 * clamp(s.dens * (1 + t('dens') * .9) * amount, .05, 1.8));
+        const width = .00038 * s.thick * (1 + t('thick') * .7);
         const inHair = (x, y, z, jit) => y > hairline(x, z, recede) + jit && (!s.crest || Math.abs(x) < .019);
         const roots = sample(pool('scalp', (x, y) => y > .225), r, count, (x, y, z, r) => inHair(x, y, z, (r() - .5) * .006));
         for (const root of roots) {

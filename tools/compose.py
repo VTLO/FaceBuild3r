@@ -6,34 +6,45 @@ from PIL import Image, ImageDraw, ImageFont
 work = sys.argv[1]
 W, H, N = 1280, 420, 48
 CYAN, PINK, INK = (34, 230, 255), (255, 43, 214), (232, 236, 255)
-FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf'
-big, mid, small = (ImageFont.truetype(FONT, s) for s in (72, 24, 18))
+FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans{}.ttf'
+big = ImageFont.truetype(FONT.format('-Bold'), 40)
+mid = ImageFont.truetype(FONT.format('-Bold'), 22)
+small = ImageFont.truetype(FONT.format(''), 19)
 
-# A late-morning sky, deeper behind the title.
-background = Image.new('RGB', (W, H))
-draw = ImageDraw.Draw(background)
-for y in range(H):
-    t = y / H
-    draw.line([(0, y), (W, y)], fill=tuple(round(a + (b - a) * t) for a, b in zip((74, 108, 148), (212, 178, 158))))
-shade = Image.new('L', (W, 1))
-shade.putdata([round(150 * max(0, 1 - x / 720)) for x in range(W)])
-background.paste(Image.new('RGB', (W, H), (16, 18, 34)), (0, 0), shade.resize((W, H)))
+# White page on the left, the studio backdrop card on the right.
+background = Image.new('RGB', (W, H), (255, 255, 255))
+card = Image.new('RGB', (750, H - 32))
+draw = ImageDraw.Draw(card)
+for y in range(card.height):
+    t = y / card.height
+    draw.line([(0, y), (750, y)], fill=tuple(round(a + (b - a) * t) for a, b in zip((90, 90, 94), (27, 27, 30))))
+corner = Image.new('L', card.size, 0)
+ImageDraw.Draw(corner).rounded_rectangle((0, 0, card.width - 1, card.height - 1), 26, fill=255)
+background.paste(card, (W - 766, 16), corner)
 
+# The icon, rasterised by media.mjs.
+icon = Image.open(f'{work}/icon.png').convert('RGBA').resize((64, 64), Image.LANCZOS)
 frames = []
 for i in range(N):
     im = background.copy()
-    for k, (x, size) in [(2, (990, 330)), (1, (800, 380)), (0, (505, 440))]:
+    for k, (x, size) in [(2, (1015, 262)), (1, (826, 300)), (0, (552, 350))]:
         head = Image.open(f'{work}/banner/{k}_{i:03d}.png').convert('RGBA')
         head = head.resize((size, round(size * head.height / head.width)), Image.LANCZOS)
-        im.paste(head, (x, H - head.height + 24), head)
+        # clipped to the card, so nothing spills onto the white
+        layer = Image.new('RGBA', (W, H)); layer.paste(head, (x, H - head.height + 4))
+        inside = Image.new('L', (W, H), 0)
+        ImageDraw.Draw(inside).rounded_rectangle((W - 766, 16, W - 17, H - 17), 26, fill=255)
+        im.paste(layer, (0, 0), Image.composite(layer.getchannel('A'), Image.new('L', (W, H), 0), inside))
     d = ImageDraw.Draw(im)
-    glitch = 6 if i in (30, 31, 33) else 2
-    d.text((44 - glitch, 100), 'FACEBUILD3R_', font=big, fill=CYAN)
-    d.text((44 + glitch, 100), 'FACEBUILD3R_', font=big, fill=PINK)
-    d.text((44, 100), 'FACEBUILD3R_', font=big, fill=INK)
-    d.text((48, 206), 'your face in 3D · daylight · offline', font=mid, fill=INK)
-    d.text((48, 242), 'ANDROID APK  +  WEB APP', font=mid, fill=CYAN)
-    d.text((48, 332), '√t|o  by VTLO', font=small, fill=PINK)
+    im.paste(icon, (44, 44), icon)
+    d.text((122, 66), 'F A C E B U I L D 3 R', font=mid, fill=(15, 17, 21))
+    for n, line in enumerate(('A 3D studio built', 'around your face.')):
+        d.text((42, 132 + n * 54), line, font=big, fill=(15, 17, 21))
+    for n, item in enumerate(('Guided selfie or photos', 'Studio light and daylight', 'Android APK + web, offline')):
+        y = 268 + n * 36
+        d.ellipse((46, y, 72, y + 26), fill=(234, 243, 255))
+        d.line([(53, y + 13), (57, y + 18), (66, y + 8)], fill=(11, 99, 246), width=3)
+        d.text((86, y + 2), item, font=small, fill=(15, 17, 21))
     frames.append(im)
 frames[0].save('assets/banner.webp', save_all=True, append_images=frames[1:], duration=83, loop=0, quality=82, method=4)
 frames[12].save('assets/social.png')

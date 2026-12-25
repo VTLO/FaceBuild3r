@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.webp" alt="FaceBuild3r: an original 3D woman in moving daylight with two hair styles, and the X-ray view" width="100%">
+  <img src="assets/banner.webp" alt="FaceBuild3r: a red-haired 3D demo face in studio light from two angles, and the X-ray view" width="100%">
 </p>
 
 <p align="center">
@@ -26,8 +26,8 @@ Checksums are in [`downloads/SHA256SUMS`](downloads/SHA256SUMS). Instructions: [
 - **Expression** — 20 mixable expressions and fine control (383 components)
 - **Pose** — neck, head and eyes, with pose correctives; eyes can follow the pointer
 - **Motion** — blinking and breathing, turntable, expression tour, identity morph, yes / no
-- **Daylight** — sun, sky and soft shadows from 07:00 to 19:00, fixed or moving
-- **Muse** — the showcase face the app opens on: an original synthetic woman, not a real person
+- **Light** — a studio setup with soft key and rim light, or daylight with sun, sky and soft shadows from 07:00 to 19:00
+- **Muse** — the showcase face the app opens on: built with the photo import from a fictitious portrait
 - **Looks** — Skin, Clay, X-ray, Wire
 - **Export** — PNG, OBJ (with hair), STL, JSON preset
 
@@ -58,7 +58,7 @@ curl -LO https://huggingface.co/google/gnm-v3/resolve/main/v3_0/gnm_head.npz
 git clone https://github.com/google/GNM.git ../GNM
 python3 tools/build_data.py gnm_head.npz ../GNM web/data/head_data.js
 python3 tools/verify.py gnm_head.npz
-python3 tools/sculpt_muse.py gnm_head.npz tools/muse_average.json web/muse.js   # showcase face
+python3 tools/icon.py gnm_head.npz       # app icon (web and Android)
 
 # face tracker (only to update it): the npm package @mediapipe/tasks-vision and face_landmarker.task
 python3 tools/build_vision.py tasks-vision/package face_landmarker.task

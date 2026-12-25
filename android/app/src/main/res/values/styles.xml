@@ -1,5 +1,7 @@
 <resources>
-    <style name="FaceBuild3r" parent="android:Theme.Material.NoActionBar">
+    <style name="FaceBuild3r" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:navigationBarColor">@color/bg</item>

@@ -11,18 +11,19 @@
 </head>
 <body>
 <div id="app">
+  <header>
+    <img src="icon.svg" alt="">
+    <div class="brand">FACEBUILD3R<small>√t|o · VTLO</small></div>
+    <button id="help" aria-label="Menu and guide">☰</button>
+  </header>
+  <p class="headline">A 3D studio built around your face.</p>
   <main id="stage">
     <canvas id="gl" aria-label="3D head. Drag to turn, pinch or scroll to zoom."></canvas>
-    <header>
-      <h1 data-text="FACEBUILD3R_">FACEBUILD3R_</h1>
-      <small>√t|o · VTLO</small>
-    </header>
     <div id="hud">
       <button data-look="0" class="on">Skin</button>
       <button data-look="1">Clay</button>
       <button data-look="2">X-ray</button>
       <button data-look="3">Wire</button>
-      <button id="help" aria-label="Guide">?</button>
     </div>
     <div id="loading"><div class="ring"></div><p>Loading the head model…</p></div>
     <div id="toast" role="status"></div>
@@ -91,7 +92,8 @@
     </section>
 
     <section id="motion">
-      <h2>Daylight</h2>
+      <h2>Light</h2>
+      <div class="chips"><button data-light="studio" class="on">Studio</button><button data-light="day">Daylight</button></div>
       <label>Time of day <output></output><input id="hour" type="range" min="7" max="19" step="0.1" value="10.5"></label>
       <label class="check"><input type="checkbox" id="sunMoves"> Sun moves across the day</label>
       <h2>Animations</h2>

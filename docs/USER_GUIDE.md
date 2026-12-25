@@ -1,12 +1,12 @@
 # FaceBuild3r — user guide
 
 ## Install
-**Android (10 or newer):** download [`FaceBuild3r-android.apk`](../downloads/FaceBuild3r-android.apk), open it and allow installs from this source if Android asks. The only permission is the camera, asked the first time you scan. The app has no internet permission. It installs alongside the older H3ad3r app, which you can remove.
+**Android (10 or newer):** download [`FaceBuild3r-android.apk`](../downloads/FaceBuild3r-android.apk), open it and allow installs from this source if Android asks. The only permission is the camera, asked the first time you scan. The app has no internet permission.
 
 **Web (Windows, Linux, macOS):** download [`FaceBuild3r-web.zip`](../downloads/FaceBuild3r-web.zip), unzip it and open `index.html` in a recent Chrome, Edge or Firefox. No server and no internet needed.
 
 ## The screen
-The head is in the middle (top on a phone) with its six tabs beside it (below on a phone). `?` reopens the built-in guide.
+The head is in the middle (top on a phone) with its six tabs beside it (below on a phone). `☰` reopens the built-in guide.
 
 | Control | Action |
 |---|---|
@@ -24,7 +24,7 @@ The result lands in **My faces** and behaves like any other head: expressions, p
 **Accuracy:** this is an estimate, not a 3D scan. The likeness comes mostly from the photo wrapped on the front; the shape is approximate, and the back and top of the head come from the model.
 
 ## Identity
-Set **Female ⟷ Male**, optionally pick one or more origin groups (the labels of Google's sampler), set **Variety**, then tap **New head**. With no group picked, each new head draws one at random. **Muse** brings back the showcase face the app opens on (an original synthetic face, not a real person), and **Template** returns to the average head. **Main shape axes** nudge the first 16 shape components.
+Set **Female ⟷ Male**, optionally pick one or more origin groups (the labels of Google's sampler), set **Variety**, then tap **New head**. With no group picked, each new head draws one at random. **Muse** brings back the showcase face the app opens on (a demo face made from a fictitious portrait), and **Template** returns to the average head. **Main shape axes** nudge the first 16 shape components.
 
 ## Hair
 Tap a style to apply it, tap it again to remove it. 20 scalp styles, 6 eyebrows, 2 eyelashes, 6 beards, 4 moustaches, 12 colours and a custom colour. **Amount** and **Variety** set how much and how irregular, **New hair** draws a random look, **Bald** clears it. **Fine control** has 39 sliders for the scalp, colour, eyebrows, eyelashes, beard and moustache. A saved face remembers its hair.
@@ -40,8 +40,8 @@ Neck, head and eye angles in degrees. **Eyes follow the pointer** makes the gaze
 ## Motion
 **Alive** (blinking, breathing, gaze), **Turntable**, **Expression tour**, **Identity morph**, **Yes / No**. They can be combined.
 
-## Daylight
-**Motion → Daylight:** **Time of day** runs from 07:00 to 19:00 and changes the sun, the sky, the shadows and the colour of the light. **Sun moves across the day** animates it. The sky shows behind the Skin and Clay looks.
+## Light
+**Motion → Light:** **Studio** (the default) gives a soft key light, a rim light and a dark backdrop. **Daylight** uses the sun: **Time of day** runs from 07:00 to 19:00 and changes the sun, the sky, the shadows and the colour of the light. **Sun moves across the day** animates it. The sky shows behind the Skin and Clay looks.
 
 ## Export
 | Button | Result |

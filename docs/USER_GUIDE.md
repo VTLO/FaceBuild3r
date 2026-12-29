@@ -24,7 +24,7 @@ The result lands in **My faces** and behaves like any other head: expressions, p
 **Accuracy:** this is an estimate, not a 3D scan. The likeness comes mostly from the photo wrapped on the front; the shape is approximate, and the back and top of the head come from the model.
 
 ## Identity
-Set **Female ⟷ Male**, optionally pick one or more origin groups (the labels of Google's sampler), set **Variety**, then tap **New head**. With no group picked, each new head draws one at random. **Muse** brings back the showcase face the app opens on (a demo face made from a fictitious portrait), and **Template** returns to the average head. **Main shape axes** nudge the first 16 shape components.
+Set **Female ⟷ Male**, optionally pick one or more origin groups (the labels of Google's sampler), set **Variety**, then tap **New head**. With no group picked, each new head draws one at random. The app opens on the empty model; **Template** returns to it (blank head, clay, no hair). **Muse** loads a demo face made from a fictitious portrait. **Main shape axes** nudge the first 16 shape components.
 
 ## Hair
 Tap a style to apply it, tap it again to remove it. 20 scalp styles, 6 eyebrows, 2 eyelashes, 6 beards, 4 moustaches, 12 colours and a custom colour. **Amount** and **Variety** set how much and how irregular, **New hair** draws a random look, **Bald** clears it. **Fine control** has 39 sliders for the scalp, colour, eyebrows, eyelashes, beard and moustache. A saved face remembers its hair.

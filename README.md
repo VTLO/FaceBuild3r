@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.webp" alt="FaceBuild3r: a red-haired 3D demo face in studio light from two angles, and the X-ray view" width="100%">
+  <img src="assets/banner.webp" alt="FaceBuild3r: the blank 3D head as clay, wireframe and X-ray" width="100%">
 </p>
 
 <p align="center">
@@ -27,7 +27,7 @@ Checksums are in [`downloads/SHA256SUMS`](downloads/SHA256SUMS). Instructions: [
 - **Pose** — neck, head and eyes, with pose correctives; eyes can follow the pointer
 - **Motion** — blinking and breathing, turntable, expression tour, identity morph, yes / no
 - **Light** — a studio setup with soft key and rim light, or daylight with sun, sky and soft shadows from 07:00 to 19:00
-- **Muse** — the showcase face the app opens on: built with the photo import from a fictitious portrait
+- **Empty model** — the app opens on the blank template head (clay, no hair); **Muse** is an optional demo face made from a fictitious portrait
 - **Looks** — Skin, Clay, X-ray, Wire
 - **Export** — PNG, OBJ (with hair), STL, JSON preset
 

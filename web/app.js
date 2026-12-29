@@ -121,17 +121,14 @@
     b.onclick = () => { eth.has(k) ? eth.delete(k) : eth.add(k); b.classList.toggle('on'); if (state.face?.seed !== undefined) roll(state.face.seed); };
   });
   function roll(seed) {
+    if (!state.face && state.look === 1) $('[data-look="0"]').click();   // leaving the empty model
     state.face = { seed, gender: +$('#gender').value, variety: +$('#variety').value, eth: [...eth] };
     applyIdentity();
   }
   $('#roll').onclick = () => roll(newSeed());
   $('#gender').addEventListener('change', () => roll(state.face?.seed ?? newSeed()));
   $('#variety').addEventListener('change', () => roll(state.face?.seed ?? newSeed()));
-  $('#neutral').onclick = () => {
-    state.face = null; state.idTrim = {};
-    $$('#idSliders input').forEach(i => { i.value = 0; $('output', i.parentElement).textContent = '0.0'; });
-    applyIdentity();
-  };
+  $('#neutral').onclick = () => emptyModel();
 
   const exprButtons = EXPRESSIONS.map((n, i) => {
     const b = document.createElement('button'); b.textContent = n; $('#expr').append(b);
@@ -206,6 +203,7 @@
     $$('nav button').forEach(x => x.classList.toggle('on', x === b));
     $$('section').forEach(s => s.classList.toggle('on', s.id === b.dataset.tab));
   });
+  const setLook = n => $(`[data-look="${n}"]`).click();
   $$('[data-look]').forEach(b => b.onclick = () => {
     state.look = +b.dataset.look; $$('[data-look]').forEach(x => x.classList.toggle('on', x === b));
   });
@@ -231,6 +229,7 @@
   const MUSE = { muse: true };
   const MUSE_HAIR = { style: 16, brow: -1, lash: 0, color: '#7e3410', variety: 0, trim: { dens: .9, thick: .2, wave: .3, len: -.45, line: -.8 } };
   function muse() {
+    setLook(0);
     state.face = MUSE; state.idTrim = {};
     $$('#idSliders input').forEach(i => { i.value = 0; $('output', i.parentElement).textContent = '0.0'; });
     applyIdentity(); setHair(MUSE_HAIR); smile();
@@ -246,6 +245,15 @@
     state.expr = []; state.exTrim = trim; syncExpr(); applyExpression();
   }
   $('#muse').onclick = muse;
+
+  /* ---------- the empty model: template head, clay, no hair ---------- */
+  const BARE = { style: -1, brow: -1, beard: -1, stache: -1, lash: -1, trim: {} };
+  function emptyModel() {
+    state.face = null; state.idTrim = {}; state.expr = []; state.exTrim = {};
+    $$('#idSliders input, #exSliders input, #poseSliders input[type=range]').forEach(i => { i.value = 0; i.dispatchEvent(new Event('input')); });
+    state.idTrim = {}; state.exTrim = {};
+    applyIdentity(); setHair(BARE); syncExpr(); applyExpression(); setLook(1);
+  }
 
   /* ---------- animation layers ---------- */
   const names = head.header.expressionNames;
@@ -398,7 +406,7 @@
       }
       // studio: a crew-neck top over the shoulders, fading out below the chest
       float neckline = .171 + 3.2*vr.x*vr.x - .012*smoothstep(.02,.11,vr.z)*(1.-smoothstep(.0,.06,abs(vr.x)));
-      float cloth = vignette*(1.-smoothstep(neckline-.0008, neckline+.0008, vr.y));
+      float cloth = (look==0 ? vignette : 0.)*(1.-smoothstep(neckline-.0008, neckline+.0008, vr.y));
       vec3 fabric = vec3(.012,.018,.040)*(.85+.3*noise(vr*2600.))*(.45+1.5*max(dot(normalize(vn),sunDir),0.)+.5*max(normalize(vn).y,0.));
       col = mix(col, fabric + vec3(.02,.024,.035)*pow(1.-max(dot(normalize(vn),normalize(-vp)),0.),3.), cloth);
       col *= mix(1., .82, vignette*(1.-cloth)*(1.-smoothstep(.0,.006,vr.y-neckline)));   // shadow along the collar
@@ -799,7 +807,7 @@
   function use(id) {
     state.face = { mine: id }; state.idTrim = {};
     $$('#idSliders input').forEach(i => { i.value = 0; $('output', i.parentElement).textContent = '0.0'; });
-    applyIdentity();
+    applyIdentity(); setLook(0);
     if (mine.get(id)?.record.hair) setHair(mine.get(id).record.hair);
   }
   function listFaces() {
@@ -845,7 +853,7 @@
       uvw.set([clamp(look.uv[2*i]), clamp(look.uv[2*i+1]), clamp(look.sharp[i])], 3 * i);
     }
     const record = { id: 'f' + Date.now().toString(36), name, identity: Array.from(result.identity, x => Math.round(x * 1e4) / 1e4),
-      hair: FaceHair.clean(state.hair), colors: b64(look.colors), uvw: b64(new Uint8Array(uvw.buffer)), texture: tex.toDataURL('image/jpeg', 0.9) };
+      hair: FaceHair.clean(FaceHair.isBare(state.hair) ? { ...state.hair, brow: 0, lash: 0 } : state.hair), colors: b64(look.colors), uvw: b64(new Uint8Array(uvw.buffer)), texture: tex.toDataURL('image/jpeg', 0.9) };
     const face = unpack(record);
     await face.ready;
     mine.set(face.id, face);
@@ -916,7 +924,7 @@
   $('#help').onclick = () => { show(0); guide.showModal(); };
 
   await museFace.ready;
-  muse();
+  emptyModel();
   step(0);
   loading.hidden = true;
   let seen = false;
@@ -925,7 +933,7 @@
 
   // ?film=1 lets the capture script drive the clock frame by frame.
   const film = new URLSearchParams(location.search).has('film');
-  window.facebuild3r = { muse, smile, setLight, daylight, showHour, rollHair, setHair, hairInfo: () => hairGeo && { strands: hairGeo.strands, vertices: hairGeo.vertices },
+  window.facebuild3r = { blank: emptyModel, muse, smile, setLight, daylight, showHour, rollHair, setHair, hairInfo: () => hairGeo && { strands: hairGeo.strands, vertices: hairGeo.vertices },
     head, state, cam, step, roll, applyExpression, syncExpr, project, view, build, use, mine };
   if (!film) requestAnimationFrame(function loop(now) {
     step(last === null ? 0 : Math.min(0.1, (now - last) / 1000)); last = now; requestAnimationFrame(loop);
